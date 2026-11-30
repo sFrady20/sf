@@ -41,9 +41,33 @@ export const categories: Category[] = [
         platforms: ["web"],
         languages: ["Typescript"],
         frameworks: ["React", "Next.js", "Tailwind"],
+        hasVideo: true,
         links: [
           {
             link: "https://linq.dj/",
+            icon: "icon-[ri--external-link-fill]",
+          },
+        ],
+      },
+      {
+        id: "dealerrev",
+        label: "DealerRev",
+        year: "2026",
+        description: `DealerRev is an AI-powered CRM for powersports dealerships, which I'm building as technical co-founder. Sales, service, parts and F&I work from the same customer record, and an AI assistant drafts every follow-up so the team spends its time selling instead of chasing leads.`,
+        platforms: ["web"],
+        languages: ["Typescript"],
+        frameworks: [
+          "React",
+          "Next.js",
+          "Vite",
+          "Bun",
+          "Postgres",
+          "Anthropic",
+        ],
+        hasVideo: true,
+        links: [
+          {
+            link: "https://www.dealerrev.ai/",
             icon: "icon-[ri--external-link-fill]",
           },
         ],
@@ -70,6 +94,7 @@ export const categories: Category[] = [
           "Tailwind",
           "Shadcn",
         ],
+        hasVideo: true,
         links: [
           // {
           //   link: "https://districtathletics.net/",
@@ -80,7 +105,7 @@ export const categories: Category[] = [
       {
         id: "wanderseat",
         label: "WanderSeat",
-        year: "2024",
+        year: "2022",
         description: `Wanderseat is a travel app that transforms the way people discover and share flight deals. Embracing the concept "Where Travelers Become Influencers," this platform creates an ecosystem where sharing flight deals and travel experiences not only benefits the community but also rewards the sharer. It's designed to inspire and empower the next wave of travelers, making the hunt for the best flight deals a shared, rewarding journey`,
         platforms: ["web", "mobile"],
         languages: ["Typescript"],
@@ -92,6 +117,7 @@ export const categories: Category[] = [
           "Tailwind",
           "Shadcn",
         ],
+        hasVideo: true,
         links: [
           {
             link: "https://wanderseat.com/",
@@ -132,6 +158,7 @@ export const categories: Category[] = [
           "Tailwind",
           "Shadcn",
         ],
+        hasVideo: true,
         links: [
           {
             link: "https://landinggeni.us/",
@@ -149,11 +176,12 @@ export const categories: Category[] = [
       {
         id: "earthling-ui",
         label: "Earthling UI",
-        year: "2024",
+        year: "2025",
         description: `Earthling UI is an open-source project where I share my go-to templates for building various types of applications, from web to desktop. It simplifies the development process by offering ready-to-use boilerplates and unique 'shadcn-style' components through npm packages. This project is my way of giving back to the developer community, providing tools and resources that streamline app creation, whether for mobile, web, or desktop platforms.`,
         platforms: ["web", "desktop", "mobile"],
         languages: ["Typescript"],
         frameworks: ["React", "Vite", "Tailwind"],
+        hasVideo: true,
         links: [
           {
             link: "https://github.com/sFrady20/earthling-ui",
@@ -169,6 +197,7 @@ export const categories: Category[] = [
         platforms: ["desktop"],
         languages: ["Python", "C#"],
         frameworks: ["Unity", "OpenAI"],
+        hasVideo: true,
         links: [
           // {
           //   link: "https://brainwavebroadcasting.tv/",
@@ -188,6 +217,7 @@ export const categories: Category[] = [
         platforms: ["web"],
         languages: ["Typescript"],
         frameworks: ["None"],
+        hasVideo: true,
         links: [
           {
             link: "https://easy-mesh-gradient.stevenfrady.com/",
@@ -247,6 +277,7 @@ export const categories: Category[] = [
         platforms: ["web"],
         languages: ["Typescript"],
         frameworks: ["React", "Next.js", "Tailwind", "WebGL"],
+        hasVideo: true,
         links: [
           {
             link: "https://www.slowjam.dj/",
@@ -274,6 +305,28 @@ export const categories: Category[] = [
       //   languages: ["Typescript"],
       //   frameworks: ["React", "Electron", "Vite"],
       // },
+      //no footage yet, parked with the rest
+      // {
+      //   id: "walmart-photobooth",
+      //   label: "Walmart Photobooth",
+      //   description: `The Walmart Photo Animator is an Electron and React app made for event photobooths. It picks up each new shot as it's taken and plays it through a custom animated sequence on the event screen.`,
+      //   year: "2025",
+      //   hasVideo: true,
+      //   platforms: ["desktop"],
+      //   languages: ["Typescript"],
+      //   frameworks: ["React", "Electron", "Vite"],
+      // },
+      //source wandered off, stack tbd
+      // {
+      //   id: "bmw-configurator",
+      //   label: "Build Your Own BMW",
+      //   description: `Build Your Own BMW is an interactive configurator made for the 2025 BNP Paribas Open. Guests hit tennis balls at a screen to choose their car's model, paint and wheels from 72 possible builds.`,
+      //   year: "2025",
+      //   hasVideo: true,
+      //   platforms: ["desktop"],
+      //   languages: [],
+      //   frameworks: [],
+      // },
       {
         id: "swag-shop",
         label: "Spin To Win",
@@ -283,16 +336,6 @@ export const categories: Category[] = [
         platforms: ["desktop"],
         languages: ["Typescript"],
         frameworks: ["React", "Electron", "Vite"],
-      },
-      {
-        id: "homerunderby",
-        label: "Capital One Home Run Derby",
-        description: `The Capital One Home Run Derby is a Unity-based game developed for live events, offering an immersive home run derby experience. Players engage with the game using a physical bat equipped with sensors, which translates their movements directly into the game displayed on a large screen.`,
-        year: "2023",
-        hasVideo: true,
-        platforms: ["desktop"],
-        languages: ["C#"],
-        frameworks: ["Unity"],
       },
       {
         id: "meteor-game",
@@ -305,31 +348,10 @@ export const categories: Category[] = [
         frameworks: ["Unity"],
       },
       {
-        id: "coke-juggle",
-        label: "Coca-Cola Kick Ups",
-        description: `Coca-Cola Kick Ups is an interactive game for live events, where participants showcase their soccer ball juggling skills. A brand ambassador records each participant's count, displaying it in real-time on a large screen, adding a competitive and visual element to the event experience.`,
-        year: "2023",
-        hasVideo: true,
-        platforms: ["desktop"],
-        languages: ["Typescript"],
-        frameworks: ["React", "Electron", "Vite"],
-      },
-      {
         id: "road-to-greatness",
         label: "Buick Road to Greatness",
         description: `
         Buick Road to Greatness is a temple-run style game, developed as an installation for the Women's March Madness basketball tournament. Players navigate through various sports-themed zones, dodging obstacles to reach the finish line`,
-        year: "2022",
-        hasVideo: true,
-        platforms: ["desktop"],
-        languages: ["C#"],
-        frameworks: ["Unity"],
-      },
-      {
-        id: "juggle",
-        label: "Verizon Kick Ups",
-        description: `
-        Verizon Kick Ups is an interactive game designed for live events, where participants showcase their soccer ball juggling skills. As they play, a large screen displays a dynamic 3D animation of soccer balls cascading in sync with each successful juggle, adding an immersive visual element to the experience.`,
         year: "2022",
         hasVideo: true,
         platforms: ["desktop"],
@@ -346,6 +368,16 @@ export const categories: Category[] = [
         frameworks: ["React", "Next.js", "Prisma"],
       },
       {
+        id: "homerunderby",
+        label: "Capital One Home Run Derby",
+        description: `The Capital One Home Run Derby is a Unity-based game developed for live events, offering an immersive home run derby experience. Players engage with the game using a physical bat equipped with sensors, which translates their movements directly into the game displayed on a large screen.`,
+        year: "2021",
+        hasVideo: true,
+        platforms: ["desktop"],
+        languages: ["C#"],
+        frameworks: ["Unity"],
+      },
+      {
         id: "drrandyross",
         label: "Dr. Randy Ross",
         year: "2021",
@@ -353,6 +385,7 @@ export const categories: Category[] = [
         platforms: ["web"],
         languages: ["Typescript", "PHP"],
         frameworks: ["React", "Next.js", "Prisma", "Wordpress"],
+        hasVideo: true,
         links: [
           {
             link: "https://drrandyross.com",
@@ -361,19 +394,31 @@ export const categories: Category[] = [
         ],
       },
       {
-        id: "drexls",
-        label: "Drexls",
-        description: `Drexls is a white-label solution for Roku and Android Fire, enabling the distribution of videos across multiple content streams. This project focused on developing a flexible platform for efficient video sharing and management on widely-used streaming devices.`,
-        year: "2021",
-        platforms: ["web", "mobile"],
-        languages: ["Brightscript", "PHP", "Kotlin"],
-        frameworks: ["Roku", "Android"],
+        id: "coke-juggle",
+        label: "Coca-Cola Kick Ups",
+        description: `Coca-Cola Kick Ups is an interactive game for live events, where participants showcase their soccer ball juggling skills. A brand ambassador records each participant's count, displaying it in real-time on a large screen, adding a competitive and visual element to the event experience.`,
+        year: "2019",
+        hasVideo: true,
+        platforms: ["desktop"],
+        languages: ["Typescript"],
+        frameworks: ["React", "Electron", "Vite"],
+      },
+      {
+        id: "juggle",
+        label: "Verizon Kick Ups",
+        description: `
+        Verizon Kick Ups is an interactive game designed for live events, where participants showcase their soccer ball juggling skills. As they play, a large screen displays a dynamic 3D animation of soccer balls cascading in sync with each successful juggle, adding an immersive visual element to the experience.`,
+        year: "2019",
+        hasVideo: true,
+        platforms: ["desktop"],
+        languages: ["C#"],
+        frameworks: ["Unity"],
       },
       {
         id: "phonetopia",
         label: "Phonetopia Keyboard Game",
         description: `The Phonetopia Keyboard Game, a feature of the larger Phonetopia exhibit for Visible Wireless, presented an inventive installation where participants used their physical movements to type messages on oversized keyboard keys. `,
-        year: "2020",
+        year: "2019",
         platforms: ["desktop"],
         languages: ["C#"],
         frameworks: ["Unity"],
@@ -383,6 +428,15 @@ export const categories: Category[] = [
             icon: "icon-[ri--external-link-fill]",
           },
         ],
+      },
+      {
+        id: "drexls",
+        label: "Drexls",
+        description: `Drexls is a white-label solution for Roku and Android Fire, enabling the distribution of videos across multiple content streams. This project focused on developing a flexible platform for efficient video sharing and management on widely-used streaming devices.`,
+        year: "2018",
+        platforms: ["web", "mobile"],
+        languages: ["Brightscript", "PHP", "Kotlin"],
+        frameworks: ["Roku", "Android"],
       },
     ],
   },
