@@ -1,4 +1,5 @@
-import { Lato } from "next/font/google";
+import { GeistSans } from "geist/font/sans";
+import { GeistMono } from "geist/font/mono";
 import localFont from "next/font/local";
 
 const display = localFont({
@@ -11,10 +12,5 @@ const title = localFont({
   weight: "400",
   variable: "--font-title",
 });
-const body = Lato({
-  subsets: ["latin"],
-  weight: ["400", "700"],
-  variable: "--font-body",
-});
 
-export const fonts = { display, title, body };
+export const fonts = { display, title, body: GeistSans, mono: GeistMono };

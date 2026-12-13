@@ -1,141 +1,92 @@
 import "@/globals.css";
-import { ReactNode } from "react";
-import { Metadata } from "next";
-import { Viewport } from "next/types";
-import { cn } from "@/utils/cn";
+import type { ReactNode } from "react";
+import type { Metadata, Viewport } from "next";
+import { cookies } from "next/headers";
 import { fonts } from "@/utils/fonts";
-import { cookies, headers } from "next/headers";
 import { GoogleAnalytics } from "@/components/analytics";
 import { ThemeProvider } from "@/components/theme-provider";
 import {
   CUSTOM_COOKIE,
   DEFAULT_CUSTOM,
-  HOLIDAYS,
+  THEME_CLASS_NAMES,
   THEME_COOKIE,
   deriveTheme,
   resolveThemeClass,
   type CustomTheme,
 } from "@/lib/theme";
-import { yearsOfExperience } from "@/vars";
+import { intro, origin, person, role } from "@/data/profile";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://www.stevenfrady.com"),
-  title: "Steven Frady - Creative Full-Stack Developer",
-  description: `Creative full-stack developer with ${yearsOfExperience()}+ years across web and mobile apps, design systems, shaders, and interactive installations. Based in Fairfax, VA.`,
-  //identity rides along on every page, tools included
-  authors: [{ name: "Steven Frady", url: "https://www.stevenfrady.com" }],
-  creator: "Steven Frady",
-  openGraph: { siteName: "Steven Frady", type: "website" },
-  //favicon.ico, icon.svg, apple-icon.png get picked up by filename, this just
-  //stops ios from naming the home screen icon after the whole page title
+  metadataBase: new URL(origin),
+  title: "Steven Frady — " + role,
+  description: intro,
+  authors: [{ name: person.name, url: origin }],
+  creator: person.name,
+  openGraph: { siteName: person.name, type: "website" },
   applicationName: "SF26",
   appleWebApp: { capable: true, title: "SF26" },
 };
 
-//machine-readable identity for search engines - attaches the person to
-//every page without a pixel of ui
-const personJsonLd = {
-  "@context": "https://schema.org",
-  "@type": "Person",
-  name: "Steven Frady",
-  url: "https://www.stevenfrady.com",
-  jobTitle: "Creative Full-Stack Developer",
-  knowsAbout: [
-    "React",
-    "Next.js",
-    "TypeScript",
-    "WebGL",
-    "GLSL shaders",
-    "Three.js",
-    "interactive installations",
-    "design systems",
-  ],
-  sameAs: [
-    "https://github.com/sFrady20",
-    "https://x.com/slowjamsteve",
-    "https://www.linkedin.com/in/stevenfrady",
-    "https://soundcloud.com/slowjamsteve",
-    "https://www.slowjam.dj/",
-  ],
-};
+export const viewport: Viewport = { themeColor: "#0a0a0a" };
 
-export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: dark)", color: "#171717" },
-    { media: "(prefers-color-scheme: light)", color: "#c4c1c0" },
-  ],
-};
-
-//resolves `system` to OS light/dark before paint (holiday + named + custom are
-//already correct from SSR), so there's no flash on first load
-function antiFlashScript() {
-  const windows = HOLIDAYS.map((h) => ({
-    id: h.id,
-    fm: h.from[0],
-    fd: h.from[1],
-    td: h.to[1],
-  }));
-  return `(function(){try{
-    var m=document.cookie.match(/(?:^|; )theme=([^;]+)/);
-    var sel=m?decodeURIComponent(m[1]):'system';
-    if(sel!=='system')return;
-    var H=${JSON.stringify(windows)};
-    var d=new Date(),mo=d.getMonth()+1,day=d.getDate(),hid=null;
-    for(var i=0;i<H.length;i++){if(mo===H[i].fm&&day>=H[i].fd&&day<=H[i].td){hid=H[i].id;break;}}
-    var cls=hid?('theme-holiday-'+hid):(window.matchMedia('(prefers-color-scheme: dark)').matches?'theme-dark':'theme-light');
-    var el=document.documentElement;
-    el.className=el.className.replace(/theme-[\\w-]+/g,'').trim();
-    el.classList.add(cls);
-  }catch(e){}})();`;
+function readCustomTheme(value?: string): CustomTheme {
+  if (value) {
+    try {
+      const { base, primary, secondary } = JSON.parse(value);
+      if (
+        (base === "dark" || base === "light") &&
+        typeof primary === "string" &&
+        typeof secondary === "string"
+      ) {
+        return { base, primary, secondary };
+      }
+    } catch {
+      // Ignore malformed preferences from earlier versions.
+    }
+  }
+  return DEFAULT_CUSTOM;
 }
 
-export default async function App(props: { children?: ReactNode }) {
-  const { children } = props;
-
-  const cookieJar = await cookies();
-  const selection = cookieJar.get(THEME_COOKIE)?.value || "system";
-
-  let custom: CustomTheme = DEFAULT_CUSTOM;
-  try {
-    const raw = cookieJar.get(CUSTOM_COOKIE)?.value;
-    if (raw) custom = { ...DEFAULT_CUSTOM, ...JSON.parse(raw) };
-  } catch {}
-
-  //chromium sends its color scheme as a client hint; everyone else gets the
-  //dark default and the inline script corrects it before paint
-  const hinted = (await headers()).get("sec-ch-prefers-color-scheme");
-
-  const htmlClass = resolveThemeClass({
-    selection,
-    date: new Date(),
-    prefersDark: hinted ? hinted === "dark" : true,
-  });
-
-  //flash-free custom theme: emit its derived vars as a scoped stylesheet rule
-  const customCss =
-    selection === "custom"
-      ? `.theme-custom{${Object.entries(deriveTheme(custom))
-          .map(([k, v]) => `${k}:${v}`)
-          .join(";")}}`
-      : null;
+export default async function App({ children }: { children: ReactNode }) {
+  const jar = await cookies();
+  const saved = jar.get(THEME_COOKIE)?.value;
+  const selection =
+    saved && (saved === "system" || THEME_CLASS_NAMES.includes("theme-" + saved)) ? saved : "dark";
+  const custom = readCustomTheme(jar.get(CUSTOM_COOKIE)?.value);
+  const theme = resolveThemeClass({ selection, date: new Date(), prefersDark: true });
+  const style = selection === "custom" ? deriveTheme(custom) : undefined;
 
   return (
-    <html lang="en" className={htmlClass} suppressHydrationWarning>
+    <html
+      lang="en"
+      className={theme}
+      style={style}
+      data-scroll-behavior="smooth"
+      suppressHydrationWarning
+    >
       <body
-        className={cn(
+        className={[
           fonts.display.variable,
           fonts.title.variable,
           fonts.body.variable,
-          "bg-background text-foreground font-body selection:bg-foreground selection:text-background flex flex-col min-h-svh",
-        )}
+          fonts.mono.variable,
+          "bg-background text-foreground antialiased min-h-svh",
+        ].join(" ")}
       >
-        {/* runs before paint to resolve `system` to OS light/dark, no flash */}
-        <script dangerouslySetInnerHTML={{ __html: antiFlashScript() }} />
+        {selection === "system" && theme === "theme-dark" && (
+          <script
+            dangerouslySetInnerHTML={{
+              __html:
+                "if(matchMedia('(prefers-color-scheme: light)').matches)document.documentElement.classList.replace('theme-dark','theme-light')",
+            }}
+          />
+        )}
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(personJsonLd) }}
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({ "@context": "https://schema.org", ...person }),
+          }}
         />
-        {customCss && <style dangerouslySetInnerHTML={{ __html: customCss }} />}
         <ThemeProvider initialSelection={selection} initialCustom={custom}>
           {children}
         </ThemeProvider>

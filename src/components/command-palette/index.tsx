@@ -16,7 +16,7 @@ import { shaderData } from "@/data/shaders";
 import { allTools } from "@/data/tools";
 import { cn } from "@/utils/cn";
 
-export type PaletteLink = { href: string; label: string };
+export type PaletteLink = { href: string; label: string; keywords?: string };
 
 type Command = {
   id: string;
@@ -52,8 +52,8 @@ export function CommandPalette({ links }: { links: PaletteLink[] }) {
       id: `nav-${l.href}`,
       label: l.label,
       icon: "icon-[ri--arrow-right-line]",
-      group: "Navigate",
-      keywords: l.href,
+      group: l.href.startsWith("/work/") ? "Projects" : "Navigate",
+      keywords: [l.href, l.keywords].join(" "),
       run: () => router.push(l.href),
     }));
     const tools: Command[] = allTools.map((t) => ({
@@ -173,6 +173,7 @@ export function CommandPalette({ links }: { links: PaletteLink[] }) {
             <i className="icon-[ri--search-line] opacity-50" />
             <input
               autoFocus
+              aria-label="Search projects, tools and commands"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={onInputKeyDown}

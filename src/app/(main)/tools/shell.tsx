@@ -30,7 +30,7 @@ export function ToolShell(props: { children?: ReactNode; wide?: boolean }) {
           </Link>
           , a creative developer building apps, shaders, and interactive
           installations.{" "}
-          <Link href="/#apps" className="underline hover:no-underline">
+          <Link href="/work" className="underline hover:no-underline">
             See the work
           </Link>
           .

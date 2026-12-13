@@ -30,8 +30,8 @@ export default function ColophonPage() {
           </div>
           <h1 className="text-2xl md:text-3xl font-title">Colophon</h1>
           <p className="text-sm md:text-md leading-relaxed opacity-80 text-balance">
-            Everything on this site is custom — the components, the shaders, the
-            theme system, and the music. This page lists what it's built with.
+            A look at what powers my portfolio, from the hand-written shaders
+            to the tools I use to build the site with AI.
           </p>
         </div>
 
@@ -42,7 +42,7 @@ export default function ColophonPage() {
           <Row label="Styling">Tailwind CSS v4, configured entirely in CSS</Row>
           <Row label="Components">
             <Link
-              href="https://github.com/sFrady20/earthling-ui"
+              href="https://github.com/earthling-collective/earthling-ui"
               target="_blank"
               className="underline"
             >
@@ -51,22 +51,25 @@ export default function ColophonPage() {
             , my own component library, used throughout the site
           </Row>
           <Row label="Motion">
-            motion for JS-driven animation, scroll-driven CSS animations for
-            section reveals
+            CSS transitions and Motion. Shader playback on the homepage is opt-in.
           </Row>
           <Row label="Shaders">
             three.js and react-three-fiber, with GLSL composed through glslify
           </Row>
           <Row label="Type">
-            Zighead for display, Optiker-K for titles, Lato for body text
+            Geist Sans and Geist Mono, alongside Optiker-K and Zighead
           </Row>
-          <Row label="Audio">Howler, playing original tracks</Row>
-          <Row label="Content">MDX</Row>
+          <Row label="Audio">An HTML audio player for my theme song</Row>
+          <Row label="Content">
+            Project notes in TypeScript, also available as{" "}
+            <a href="/llms.txt" className="underline">plain text</a> and{" "}
+            <a href="/portfolio.json" className="underline">JSON</a>
+          </Row>
           <Row label="Package manager">bun</Row>
           <Row label="Theming">
             a cookie-based theme system with named themes, a custom theme
-            editor, and holiday themes that activate automatically on their
-            dates
+            editor, and a System setting that follows the device and activates
+            holiday themes on their dates
           </Row>
           <Row label="Theme effects">
             <Link

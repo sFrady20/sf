@@ -59,10 +59,10 @@ export default function UsesPage() {
           <SectionTitle>Tools</SectionTitle>
           <Row label="Editor">VS Code</Row>
           <Row label="Runtime">bun, as package manager and runtime</Row>
-          <Row label="AI">Claude Code</Row>
+          <Row label="AI">Claude Code and Codex</Row>
           <Row label="Components">
             <Link
-              href="https://github.com/sFrady20/earthling-ui"
+              href="https://github.com/earthling-collective/earthling-ui"
               target="_blank"
               className="underline"
             >

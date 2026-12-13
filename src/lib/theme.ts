@@ -187,6 +187,7 @@ export function deriveTheme(c: CustomTheme): Record<string, string> {
   const mutedFg = light ? "oklch(0.45 0 0)" : "oklch(0.6 0 0)";
 
   return {
+    "--theme-base": c.base,
     "--radius-control": "999px",
     "--color-background": background,
     "--color-foreground": foreground,

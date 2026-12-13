@@ -1,55 +1,34 @@
+# SF26
 
-![logo](https://github.com/sFrady20/sf23/assets/3497863/27286b3f-30f8-4cb5-a449-2c5321c314bb)
+Steven Frady’s [portfolio](https://www.stevenfrady.com), project archive, developer tools and Genuary gallery. Built with Next.js, React, TypeScript, Earthling UI and Tailwind. Geist, Optiker-K and Zighead are served locally.
 
-<p align="center">
-  <samp>
-    <a href="https://www.stevenfrady.com" target="sf-site">stevenfrady.com</a> ·
-    <a href="https://www.linkedin.com/in/stevenfrady/" target="sf-linkedin">LinkedIn</a> ·
-    <a href="https://twitter.com/slowjamsteve" target="sf-twitter">Twitter</a> ·
-    <a href="mailto:sfrady20@gmail.com">Email</a>
-  </samp>
-</p>
+## Development
 
-# sf26
-
-the 2026 edition of my personal portfolio. dark, stern, and full of shaders.
-
-## stack
-
-- [next.js](https://nextjs.org) (app router, turbopack) + react 19 + typescript
-- [tailwind 4](https://tailwindcss.com) with [earthling-ui](https://ui.earthling.dev) — my own component library and design system (oklch theme utilities, semantic color schemes)
-- [react-three-fiber](https://docs.pmnd.rs/react-three-fiber) + glslify for the shader work
-- bun for everything package-related
-
-## the fun part
-
-page navigations are real shader transitions. `src/components/transition` snapshots the
-outgoing page with the experimental [html-in-canvas](https://github.com/WICG/html-in-canvas)
-api (`<canvas layoutsubtree>` + `drawElementImage`), hands the pixels to a glsl dissolve
-(`src/shaders/transitions/dissolve.frag.glsl`), and melts the old page into the new one.
-browsers without the api get a noise-edged curtain sweep instead. reduced-motion gets
-neither, on purpose.
-
-## map
-
-```
-src/
-  app/          routes (home, shaders, tools, cast, opengraph)
-  components/   shader renderer, transitions, site chrome
-  data/         projects + shader metadata
-  shaders/      ~150 genuary frags (2022-2026) + the includes library
-  utils/        fonts, stores, misc
-```
-
-## running it
-
-```bash
+```sh
 bun install
-bun dev
+bun run dev --hostname 127.0.0.1 --port 3260
 ```
 
-## theming
+The postinstall script copies FFmpeg for the browser audio tools. The music files use Git LFS.
 
-color schemes are earthling-ui style `theme-*` utilities in `src/globals.css`
-(dark, light, favorite, holiday), picked via the toggle in the header and
-persisted in a cookie.
+## Portfolio content
+
+- `src/data/profile.ts` contains the bio, public contact links and structured identity.
+- `src/data/experience.ts` contains the work history and education.
+- `src/data/projects.ts` drives the work index, project pages, command search, sitemap and plain-text and JSON exports. The first three entries lead the homepage. Their art direction lives in `Cover` in the home page.
+- `public/projects/` holds the covers and demos. By default a project uses its slug and the `.webp` extension. The optional `image` field overrides the filename. The optional `video` field is a WebM basename.
+- `/llms.txt` and `/portfolio.json` are public. Keep project notes, credits and links suitable for publication. Copying the profile only writes public text to the visitor’s clipboard.
+
+The homepage uses gallery stills until the visitor presses play. The player loads the existing shader components and programs on demand. The shader gallery, Chromecast receiver and developer tools have their own routes. The site opens in dark mode and remembers theme choices. Ctrl+K or Cmd+K searches projects, tools and commands.
+
+## Checks
+
+Keep the site running on port 3260 in a separate terminal while running these checks.
+
+```sh
+bun run typecheck
+bun run test:portfolio
+bun run build
+```
+
+The tests use Playwright Core with a local Chrome installation. Set `CHROME_CHANNEL=msedge` to use Edge, or `PORTFOLIO_URL` for a different local address. The suite checks project metadata and media, the public exports, short-screen navigation, reduced motion, theme switching, keyboard search, filters and return navigation.

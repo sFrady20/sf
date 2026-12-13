@@ -1,12 +1,14 @@
 import type { MetadataRoute } from "next";
 import { shaderData } from "@/data/shaders";
 import { toolRoutes } from "@/data/tools";
-
-const base = "https://www.stevenfrady.com";
+import { projectPath, projects } from "@/data/projects";
+import { origin as base } from "@/data/profile";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const staticRoutes: MetadataRoute.Sitemap = [
     "",
+    "/work",
+    ...projects.map(projectPath),
     "/shaders",
     "/blog",
     "/uses",

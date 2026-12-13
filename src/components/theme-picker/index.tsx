@@ -110,7 +110,11 @@ export function ThemePicker() {
       <PopoverContent
         align="end"
         collisionPadding={16}
-        style={{ width: "min(20rem, calc(100vw - 2rem))" }}
+        style={{
+          width: "min(20rem, calc(100vw - 2rem))",
+          maxHeight: "min(calc(100dvh - 2rem), var(--radix-popover-content-available-height, 100dvh))",
+          overflowY: "auto",
+        }}
       >
         {view === "list" ? (
           <div className="flex flex-col gap-4">
@@ -154,13 +158,13 @@ export function ThemePicker() {
                     onClick={() => setTheme(t.id)}
                   />
                 ))}
-                {/* <ThemeChip
+                <ThemeChip
                   label="Custom"
                   bg="repeating-conic-gradient(from 0deg, #f0f0f0 0deg 90deg, #d0d0d0 90deg 180deg) 0 0 / 14px 14px"
                   accent={custom.primary}
                   selected={selection === "custom"}
                   onClick={() => setView("custom")}
-                /> */}
+                />
               </div>
             </div>
           </div>
