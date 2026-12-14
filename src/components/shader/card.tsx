@@ -1,10 +1,13 @@
 ﻿"use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { Shader } from "./component";
+import { useWebGL2 } from "./use-webgl";
 import { Button } from "earthling-ui/button";
 import { HTMLAttributes, useState } from "react";
 import { cn } from "@/utils/cn";
+import { shaderSourceUrl } from "@/lib/shader-source";
 import { AnimatePresence, motion } from "motion/react";
 import { useIntersectionObserver } from "usehooks-ts";
 
@@ -30,6 +33,7 @@ export function ShaderCard(props: ShaderCardProps) {
   } = props;
 
   const [isHovering, setHovering] = useState(false);
+  const webgl = useWebGL2();
 
   const { ref, isIntersecting } = useIntersectionObserver();
 
@@ -50,8 +54,11 @@ export function ShaderCard(props: ShaderCardProps) {
         onPointerLeave?.(e as any);
       }}
     >
+      {webgl === false && shaderPath && (
+        <Image src={`/shaders/${shaderPath}.png`} fill alt="" sizes="(min-width: 1280px) 33vw, (min-width: 768px) 50vw, 100vw" className="object-cover" />
+      )}
       <AnimatePresence>
-        {isIntersecting && (
+        {webgl && isIntersecting && (
           <motion.div
             key="shader"
             initial={{ opacity: 0 }}
@@ -91,14 +98,15 @@ export function ShaderCard(props: ShaderCardProps) {
           {shaderPath && (
             <>
               <Button material={"ghost"} asChild>
-                <Link
-                  href={`https://github.com/sFrady20/sf26/blob/main/src/shaders/${shaderPath}.frag.glsl`}
-                  target={"_blank"}
+                <a
+                  href={shaderSourceUrl(shaderPath)}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="pointer-events-auto cursor-alias text-[white]"
                   aria-label={`View source code for shader titled "${title}"`}
                 >
                   <i className="icon-[ri--github-fill] text-lg" />
-                </Link>
+                </a>
               </Button>
               <Button material={"ghost"} asChild>
                 <Link

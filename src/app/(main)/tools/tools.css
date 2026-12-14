@@ -285,19 +285,6 @@
   .tool-heading h1 { font-size: clamp(33px, 9vw, 50px); }
   .tool-workspace > .gap-8 { gap: 22px; }
 }
-.tool-workspace .manual-copy {
-  width: min(calc(100vw - 40px), 520px);
-  margin: auto;
-  background: var(--paper);
-  color: var(--color-foreground);
-  box-shadow: inset 0 0 0 1px var(--line);
-  border-radius: 18px;
-  padding: 24px;
-}
-.manual-copy::backdrop { background-color: #0009; }
-.manual-copy p { font-size: 18px; font-weight: 500; }
-.manual-copy textarea { width: 100%; height: 130px; margin-block: 20px; resize: vertical; background: var(--wash); padding: 12px; font: 15px var(--font-geist-mono); }
-.manual-copy button { float: right; }
 .tool-workspace .tool-panel-header button[data-copied=true] { color: var(--signal-ink); opacity: 1; }
 .tool-workspace .tool-panel-header button:disabled { opacity: .45; }
 @media (prefers-reduced-motion: reduce) {

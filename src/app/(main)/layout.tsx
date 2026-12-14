@@ -1,9 +1,8 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { TooltipProvider } from "earthling-ui/tooltip";
-import { CastSenderProvider } from "@/components/cast/sender";
 import { CommandPalette } from "@/components/command-palette";
-import { ThemeEffect } from "@/components/theme-effect";
+import { PageThemeEffect } from "@/components/theme-effect";
 import { CopyProfile } from "@/components/copy-profile";
 import { SiteHeader } from "@/components/site-header";
 import { email, moreLinks, navigation, resume, socials } from "@/data/profile";
@@ -67,21 +66,19 @@ function Footer() {
 
 export default function MainLayout({ children }: { children: ReactNode }) {
   return (
-    <CastSenderProvider>
-      <TooltipProvider delayDuration={300}>
-        <a className="skip" href="#main">
-          Skip to content
-        </a>
-        <SiteHeader />
-        <CommandPalette links={commands} />
-        <ThemeEffect>
-          <div id="top" />
-          <main id="main" tabIndex={-1}>
-            {children}
-          </main>
-          <Footer />
-        </ThemeEffect>
-      </TooltipProvider>
-    </CastSenderProvider>
+    <TooltipProvider delayDuration={300}>
+      <a className="skip" href="#main">
+        Skip to content
+      </a>
+      <SiteHeader />
+      <CommandPalette links={commands} />
+      <PageThemeEffect>
+        <div id="top" />
+        <main id="main" tabIndex={-1}>
+          {children}
+        </main>
+        <Footer />
+      </PageThemeEffect>
+    </TooltipProvider>
   );
 }

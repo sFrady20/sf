@@ -3,7 +3,7 @@
 @plugin "@iconify/tailwind4";
 
 /* theme classes are applied dynamically (js + cookies), so safelist them all */
-@source inline("theme-light theme-dark theme-alien theme-matrix theme-night theme-rain theme-gold theme-custom theme-holiday-valentine theme-holiday-independence theme-holiday-halloween theme-holiday-christmas");
+@source inline("theme-light theme-dark theme-alien theme-matrix theme-night theme-rain theme-gold theme-holiday-valentine theme-holiday-independence theme-holiday-halloween theme-holiday-christmas");
 
 /*
  * Theme configuration (migrated from tailwind.config.ts)

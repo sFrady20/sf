@@ -6,4 +6,4 @@ export const yearsOfExperience = () =>
   new Date().getFullYear() - CAREER_START_YEAR;
 export const OPEN_AI_API_KEY = process.env.OPEN_AI_API_KEY || "";
 export const CAST_APP_ID = "06B78D7C";
-export const CAST_NAMESPACE = "com.frady.steven";
+export const CAST_NAMESPACE = "urn:x-cast:com.frady.steven";

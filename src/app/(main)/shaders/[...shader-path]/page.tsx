@@ -1,13 +1,16 @@
-import { Code } from "@/components/code";
-import { Shader } from "@/components/shader";
 import { notFound } from "next/navigation";
-import { CastButton, CodeExpander, RecordButton } from "./components";
-import { Button } from "earthling-ui/button";
 import Link from "next/link";
+import highlight from "highlight.js/lib/core";
+import glsl from "highlight.js/lib/languages/glsl";
+import { CodePanel, ShaderStage } from "./components";
 import { shaderData } from "@/data/shaders";
-import { Metadata } from "next";
-import { readFileSync } from "fs";
-import { join } from "path";
+import { isShaderPath } from "@/lib/shader-source";
+import type { Metadata } from "next";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import "./shader-page.css";
+
+highlight.registerLanguage("glsl", glsl);
 
 export async function generateMetadata({
   params,
@@ -58,78 +61,51 @@ export async function generateMetadata({
   };
 }
 
-export default async function (props: {
-  params: Promise<{ ["shader-path"]: string[] }>;
+export default async function ShaderPage({
+  params,
+}: {
+  params: Promise<{ "shader-path": string[] }>;
 }) {
-  const { "shader-path": shaderPathSegments } = await props.params;
+  const path = (await params)["shader-path"].join("/");
+  if (!isShaderPath(path)) notFound();
 
-  let frag: string, code: string;
-  const shaderPath = shaderPathSegments.join("/");
-
-  try {
-    // Raw source code for display
-    code = readFileSync(
-      join(process.cwd(), "src/shaders", `${shaderPath}.frag.glsl`),
-      "utf-8",
-    );
-    // Processed (glslified) code for rendering
-    frag = (await import(`@/shaders/${shaderPath}.frag.glsl`)).default;
-  } catch (err: any) {
-    console.error(err);
-    return notFound();
-  }
+  const file = `${path}.frag.glsl`;
+  const source = await readFile(join(process.cwd(), "src/shaders", file), "utf8")
+    .catch((error: NodeJS.ErrnoException) => {
+      if (error.code === "ENOENT" || error.code === "ENOTDIR") notFound();
+      throw error;
+    });
+  // The player needs GLSLify's output. Display and copy the original file.
+  const frag = (await import(`@/shaders/${path}.frag.glsl`)).default;
+  const shader = shaderData[path];
+  const html = highlight.highlight(source, { language: "glsl" }).value;
 
   return (
-    <div className="relative">
-      <Shader
-        frag={typeof frag === "string" ? frag : ""}
-        className="h-svh sticky top-0"
+    <article id="shader">
+      <ShaderStage
+        key={path}
+        path={path}
+        title={shader?.title ?? file}
+        subtitle={shader?.subtitle ?? "GLSL"}
+        poster={shader && `/shaders/${path}.png`}
+        frag={frag}
       />
-      <div className="bg-[#011627]/90 text-[white] relative z-1 backdrop-blur-md">
-        <div className="container grid grid-cols-3 gap-x-20 gap-y-[60px] py-[100px]">
-          <div className="col-span-3 xl:col-span-2 break-all ">
-            <CodeExpander>
-              <Code language="glsl" className="break-all">
-                {code}
-              </Code>
-            </CodeExpander>
+      <section id="source" className="shader-source" aria-labelledby="source-title">
+        <div className="frame">
+          <div className="section-head">
+            <h2 id="source-title"><span className="spark" aria-hidden="true" />Source code</h2>
+            <Link className="text-link" href="/shaders">
+              More shaders <i className="icon-[lucide--arrow-up-right]" />
+            </Link>
           </div>
-          <div className="col-span-1 row-start-1 xl:col-start-3">
-            <div className="md:sticky top-[120px] flex flex-col items-start gap-2">
-              <Button material={"ghost"} className="gap-2" asChild>
-                <Link
-                  href={`https://github.com/sFrady20/sf26/blob/main/src/shaders/${shaderPath}.frag.glsl`}
-                  target="_blank"
-                >
-                  <i className="icon-[ri--github-fill]" />
-                  <div>View source on GitHub</div>
-                </Link>
-              </Button>
-              <Button material={"ghost"} className="gap-2" asChild>
-                <Link href={`/shaders`}>
-                  <i className="icon-[ri--arrow-go-back-fill]" />
-                  <div>More shaders</div>
-                </Link>
-              </Button>
-              <RecordButton
-                canvasSelector={`canvas`}
-                filename={`${shaderPath.replaceAll("/", "-")}.webm`}
-              />
-              <CastButton shaderPath={shaderPath}>
-                <div>Cast to ChromeCast</div>
-              </CastButton>
-              {/*
-              <Button material={"ghost"} className="gap-2" asChild>
-                <Link href={`/shaders`}>
-                  <i className="icon-[ri--screenshot-2-fill]" />
-                  <div>Screenshot</div>
-                </Link>
-              </Button>
-              */}
-            </div>
-          </div>
+          <CodePanel key={path} path={path} source={source}>
+            <code dangerouslySetInnerHTML={{ __html: html }} />
+          </CodePanel>
+          <a className="text-link shader-return" href="#shader">
+            Back to shader <i className="icon-[lucide--arrow-up]" />
+          </a>
         </div>
-      </div>
-    </div>
+      </section>
+    </article>
   );
 }

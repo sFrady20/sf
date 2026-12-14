@@ -9,6 +9,7 @@ export type Project = {
   image?: string;
   imageAlt?: string;
   video?: string;
+  videoAspect?: string;
   url?: string;
   source?: string;
   credit?: string;
@@ -96,7 +97,8 @@ export const projects: Project[] = [
       "What happens if you give Twitch chat a writers’ room? Brainwave turns audience prompts into episodes of Oddball Industries, an animated sitcom set inside a novelty sphere company.",
     stack: ["Unity", "C#", "Bun", "TypeScript", "Twitch", "Generative AI"],
     video: "brainwave",
-    imageAlt: "The eight employees of Oddball Industries posing for their branch photo",
+    videoAspect: "16 / 9",
+    imageAlt: "The eight employees of Oddball Industries posing for their branch photo in the pool hall",
     notes: [
       [
         "Keeping the cast in character",

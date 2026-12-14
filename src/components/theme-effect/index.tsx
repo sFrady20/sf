@@ -1,13 +1,15 @@
 "use client";
 
 import {
-  useEffect,
+  useCallback,
+  useRef,
   useState,
   useSyncExternalStore,
   type ReactNode,
 } from "react";
-import { useTheme } from "@/components/theme-provider";
+import { createPortal } from "react-dom";
 import { useMediaQuery } from "usehooks-ts";
+import { usePathname } from "next/navigation";
 import { Liquid, supportsHtmlInCanvas } from "@/components/canvasui/Liquid";
 import { Blaze } from "@/components/canvasui/Blaze";
 import { Clouds } from "@/components/canvasui/Clouds";
@@ -21,62 +23,63 @@ import { Droplets } from "@/components/canvasui/Droplets";
 
 const emptySubscribe = () => () => {};
 
-//"hsl(265, 90%, 66%)" -> [r,g,b] in 0-1, good enough for a tint
-function hslToRgb01(input: string): [number, number, number] {
-  const m = input.match(/([\d.]+)[,\s]+([\d.]+)%?[,\s]+([\d.]+)%?/);
-  if (!m) return [0.5, 0.5, 0.5];
-  const h = +m[1] / 360;
-  const s = +m[2] / 100;
-  const l = +m[3] / 100;
-  const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
-  const p = 2 * l - q;
-  const f = (t: number) => {
-    t = ((t % 1) + 1) % 1;
-    if (t < 1 / 6) return p + (q - p) * 6 * t;
-    if (t < 1 / 2) return q;
-    if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
-    return p;
-  };
-  return [f(h + 1 / 3), f(h), f(h - 1 / 3)];
+// Read the provider's resolved theme on the first client render so a direct
+// source link lands in the right scroll container from the start.
+function readTheme() {
+  const cls = Array.from(document.documentElement.classList).find((c) => c.startsWith("theme-"));
+  return cls?.slice("theme-".length) ?? null;
 }
 
-//the provider owns the theme-* class on <html>, we just watch it. covers
-//system resolution, holiday windows, and the ?theme-holiday override for free
-function useResolvedTheme(): string | null {
-  const [theme, setTheme] = useState<string | null>(null);
-  useEffect(() => {
-    const root = document.documentElement;
-    const read = () => {
-      const cls = Array.from(root.classList).find((c) =>
-        c.startsWith("theme-"),
-      );
-      setTheme(cls ? cls.slice("theme-".length) : null);
-    };
-    read();
-    const observer = new MutationObserver(read);
-    observer.observe(root, { attributes: true, attributeFilter: ["class"] });
-    return () => observer.disconnect();
-  }, []);
-  return theme;
+function subscribeTheme(notify: () => void) {
+  const observer = new MutationObserver(notify);
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+  return () => observer.disconnect();
 }
 
-export function ThemeEffect(props: { children?: ReactNode }) {
-  const { children } = props;
-  const { custom } = useTheme();
-  const theme = useResolvedTheme();
+export function PageThemeEffect({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  const supported = useSyncExternalStore(emptySubscribe, supportsHtmlInCanvas, () => false);
+  if (pathname.startsWith("/shaders/")) {
+    return supported ? <ShaderPageEffect>{children}</ShaderPageEffect> : children;
+  }
+  return <ThemeEffect enabled={supported}>{children}</ThemeEffect>;
+}
+
+// Move the whole page between effect wrappers without remounting the player,
+// its recording stream, the expanded source, or the footer.
+function ShaderPageEffect({ children }: { children: ReactNode }) {
+  const [target] = useState(() => document.createElement("div"));
+  const position = useRef<number | null>(null);
+  const attach = useCallback((slot: HTMLDivElement | null) => {
+    if (!slot) return;
+    slot.appendChild(target);
+    // Illustrated themes scroll within the capture. Plain themes scroll the document.
+    const viewport = slot.closest("[data-canvasui-content]") ?? document.documentElement;
+    if (position.current !== null) {
+      viewport.scrollTo({ top: position.current, behavior: "instant" });
+    } else if (location.hash === "#source") {
+      // Hydration can interrupt the browser's initial smooth jump to the code.
+      target.querySelector("#source")?.scrollIntoView({ behavior: "instant" });
+    }
+    return () => { position.current = viewport.scrollTop; };
+  }, [target]);
+
+  return (
+    <>
+      <ThemeEffect><div ref={attach} /></ThemeEffect>
+      {createPortal(children, target)}
+    </>
+  );
+}
+
+function ThemeEffect({ children, enabled = true }: { children: ReactNode; enabled?: boolean }) {
+  const theme = useSyncExternalStore(subscribeTheme, readTheme, () => null);
   //bigger screens can take a bigger show
   const desktop = useMediaQuery("(min-width: 768px)", {
     initializeWithValue: false,
   });
 
-  //no api, no effect - the site stays exactly as it was
-  const supported = useSyncExternalStore(
-    emptySubscribe,
-    supportsHtmlInCanvas,
-    () => false,
-  );
-
-  if (!supported || !theme) return <>{children}</>;
+  if (!enabled || !theme) return <>{children}</>;
 
   //the wrapper becomes the viewport and content scrolls inside it. the bg
   //lives out here, the effect paints it under the shaders itself
@@ -202,24 +205,6 @@ export function ThemeEffect(props: { children?: ReactNode }) {
         >
           {inner}
         </Droplets>
-      );
-
-    //custom themes get liquid in whatever primary they picked
-    case "custom":
-      return (
-        <Liquid
-          className={cls}
-          color={hslToRgb01(custom.primary)}
-          simResolution={96}
-          dyeResolution={256}
-          intensity={1.2}
-          blend={4}
-          distortion={0.35}
-          radius={0.4}
-          densityDissipation={0.965}
-        >
-          {inner}
-        </Liquid>
       );
 
     //rosy liquid, softer and rounder than alien

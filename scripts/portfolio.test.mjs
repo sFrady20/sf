@@ -1,6 +1,6 @@
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { chromium } from "playwright-core";
 
 const base = new URL(process.env.PORTFOLIO_URL ?? "http://127.0.0.1:3260");
@@ -123,6 +123,49 @@ test("the homepage shader starts on Wobble Function and animates on arrival", as
   await play.waitFor();
 });
 
+function supportsHtmlInCanvas(page) {
+  return page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.setAttribute("content", "drawable");
+    return canvas.content === "drawable" && !!canvas.getContext("2d").drawElementImage;
+  });
+}
+
+test("the live hero fades without seams inside HTML-in-canvas themes", async (t) => {
+  const page = await open(t, "/", 1723, 984, "no-preference");
+  if (!await supportsHtmlInCanvas(page)) return t.skip("HTML-in-canvas is unavailable in this browser");
+  await page.getByLabel("Change theme").click();
+  await page.getByRole("button", { name: "Gold", exact: true }).click();
+  await page.keyboard.press("Escape");
+
+  // Fractional zoom can put the DOM and WebGL edges on different pixels.
+  for (const [width, height, zoom] of [[1723, 984, 1], [1723, 984, 1.125], [391, 780, 1]]) {
+    await page.setViewportSize({ width, height });
+    await page.evaluate((value) => { document.documentElement.style.zoom = String(value); }, zoom);
+    await page.waitForFunction(() => {
+      const art = document.querySelector(".artwork");
+      const capture = art?.closest("canvas");
+      if (!capture || !art.querySelector("canvas") || art.querySelector("i")) return false;
+      const box = capture.getBoundingClientRect();
+      const rect = art.getBoundingClientRect();
+      if (capture.clientWidth !== capture.width || capture.clientHeight !== capture.height) return false;
+      const ctx = capture.getContext("2d");
+      const x = (u) => Math.floor((rect.left - box.left + u * rect.width) * capture.width / box.width);
+      const y = (v) => Math.floor((rect.top - box.top + v * rect.height) * capture.height / box.height);
+      const background = ctx.getImageData(x(.81), y(1) + 6, 1, 1).data;
+      const delta = (left, top, width, height) => {
+        const pixels = ctx.getImageData(left, top, width, height).data;
+        return Math.max(...pixels.map((v, i) => Math.abs(v - background[i % 4])));
+      };
+      // Scan across the boundary itself, including the first pixel outside.
+      const edge = innerWidth <= 760
+        ? delta(x(.81), y(0) - 2, 1, 7)
+        : delta(x(0) - 2, y(.066), 7, 1);
+      return edge < 12 && delta(x(.81), y(1) - 4, 1, 7) < 12 && delta(x(.81), y(.5), 1, 1) > 40;
+    });
+  }
+});
+
 test("the gallery still and navigation work without WebGL", async (t) => {
   const page = await open(t, "/work", 375, 812, "no-preference");
   await page.addInitScript(() => {
@@ -139,6 +182,17 @@ test("the gallery still and navigation work without WebGL", async (t) => {
   await artwork.getByLabel("Previous shader").click();
   await artwork.getByRole("link", { name: /^VHS$/i }).waitFor();
   assert.equal(await artwork.locator("canvas").count(), 0);
+  await artwork.getByRole("link", { name: /^VHS$/i }).click();
+  const stage = page.locator("#shader");
+  await stage.getByText("WebGL unavailable").waitFor();
+  await stage.locator("img").evaluate((image) => image.decode());
+  assert.equal(await stage.getByRole("button", { name: "Record" }).count(), 0);
+  await stage.getByRole("link", { name: "View code" }).click();
+  await page.getByRole("link", { name: "View source on GitHub" }).waitFor();
+  await page.getByRole("link", { name: "More shaders" }).click();
+  await page.getByRole("link", { name: /View source code for shader/ }).first().waitFor();
+  await page.locator("main img").first().evaluate((image) => image.decode());
+  assert.equal(await page.locator("main canvas").count(), 0);
 });
 
 test("featured work, reduced motion, theme switching and command search", async (t) => {
@@ -226,17 +280,315 @@ test("theme accents carry through to the portfolio and survive a reload", async 
     assert.ok(spark.includes(primary));
     assert.equal(selection, primary);
   }
-  await page.getByRole("button", { name: "Custom", exact: true }).click();
-  await page.getByText("Light", { exact: true }).click();
-  await page.waitForFunction(() => document.documentElement.classList.contains("theme-custom"));
-  const custom = await accents();
-  assert.equal(custom.dot, custom.primary);
-  await page.getByText("Dark", { exact: true }).click();
-  await page.waitForFunction(() => getComputedStyle(document.documentElement).colorScheme === "dark");
-  const dark = await accents();
-  assert.equal(dark.dot, custom.primary);
+  const rain = await accents();
   await page.reload();
-  assert.deepEqual(await accents(), dark);
+  assert.deepEqual(await accents(), rain);
+});
+
+test("theme artwork, shuffle, keyboard navigation and legacy preferences", async (t) => {
+  const page = await open(t, "/", 390, 780);
+  const trigger = page.getByRole("button", { name: "Change theme" });
+  const panel = page.getByRole("dialog", { name: "Themes" });
+  const gallery = panel.getByRole("group", { name: "Illustrated themes" });
+  const selected = gallery.getByRole("button", { pressed: true });
+  const button = (name) => panel.getByRole("button", { name, exact: true });
+  await page.context().addCookies([{ name: "theme", value: "custom", url: base.href }]);
+  await page.reload();
+  await trigger.press("Enter");
+  await panel.waitFor();
+  assert.equal(await panel.getByRole("radio", { name: "Dark" }).getAttribute("aria-checked"), "true");
+  assert.equal(await button("Custom").count(), 0);
+  assert.equal(await gallery.getByRole("button").count(), 5);
+  assert.notEqual(await panel.evaluate((el) => getComputedStyle(el).backgroundColor), "rgba(0, 0, 0, 0)");
+  const widths = await gallery.getByRole("button").evaluateAll((buttons) =>
+    Promise.all(buttons.map(async (el) => {
+      const image = new Image();
+      image.src = getComputedStyle(el, "::before").backgroundImage.slice(5, -2);
+      await image.decode();
+      return image.naturalWidth;
+    })),
+  );
+  assert.ok(widths.every((width) => width >= 720));
+  await button("Night").press("Space");
+  assert.equal(await selected.textContent(), "Night");
+  await button("Shuffle themes").click();
+  assert.notEqual(await selected.textContent(), "Night");
+  await page.setViewportSize({ width: 320, height: 375 });
+  await page.waitForFunction(() => {
+    const el = document.querySelector('[role="dialog"][aria-label="Themes"]');
+    const rect = el.getBoundingClientRect();
+    return rect.left >= 0 && rect.right <= innerWidth && rect.top >= 0 && rect.bottom <= innerHeight
+      && el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight;
+  });
+  await button("Alien").press("ArrowUp");
+  await page.keyboard.press("Enter");
+  assert.equal(await selected.textContent(), "Rain");
+  await button("Shuffle themes").click();
+  assert.notEqual(await selected.textContent(), "Rain");
+  await page.keyboard.press("Escape");
+  await panel.waitFor({ state: "detached" });
+  await page.waitForFunction(() => document.activeElement.getAttribute("aria-label") === "Change theme");
+});
+
+const shaderPath = "/shaders/genuary/2024/13";
+
+test("shader actions reveal the original source, handle copy denial and link to GitHub", async (t) => {
+  const page = await open(t, shaderPath);
+  const source = readFileSync("src/shaders/genuary/2024/13.frag.glsl", "utf8");
+  const code = page.locator("#shader-code");
+  const normalize = (text) => text.replaceAll("\r\n", "\n");
+  assert.equal(normalize(await code.textContent()), normalize(source));
+  const link = (name) => page.getByRole("link", { name });
+  const button = (name) => page.getByRole("button", { name });
+  await link("View code").click();
+  await page.waitForURL("**#source");
+  const github = "https://github.com/sFrady20/sf/blob/main/src/shaders/";
+  assert.equal(await link("View source on GitHub").getAttribute("href"), github + "genuary/2024/13.frag.glsl");
+  await button("Show full code").click();
+  assert.ok(await code.evaluate((el) => el.clientHeight >= el.scrollHeight - 1));
+  await button("Collapse code").click();
+  await button("Show full code").waitFor();
+
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "clipboard", { value: {
+      writeText: async (text) => { window.copiedText = text; },
+    } });
+  });
+  await button("Copy code").click();
+  assert.equal(normalize(await page.evaluate(() => window.copiedText)), normalize(source));
+  await page.evaluate(() => {
+    navigator.clipboard.writeText = async () => { throw new Error("denied"); };
+  });
+  await button("Copy code").click();
+  const fallback = page.getByRole("dialog", { name: "Copy manually" });
+  assert.equal(normalize(await fallback.getByRole("textbox").inputValue()), normalize(source));
+  await fallback.getByRole("button", { name: "Done" }).click();
+  await link("Back to shader").click();
+  await page.waitForURL("**#shader");
+  await link("More shaders").click();
+  await page.waitForURL("**/shaders", { waitUntil: "commit" });
+  const cards = page.getByRole("link", { name: /View source code for shader/ });
+  await cards.first().waitFor();
+  const hrefs = await cards.evaluateAll((nodes) => nodes.map((el) => el.href));
+  assert.equal(new Set(hrefs).size, hrefs.length);
+  assert.equal(await button(`All (${hrefs.length})`).count(), 1);
+  for (const href of hrefs) {
+    assert.ok(href.startsWith(github));
+    const file = href.slice(github.length);
+    assert.ok(existsSync("src/shaders/" + file));
+    const response = await fetch(local("/shaders/" + file.replace(/\.frag\.glsl$/, "")));
+    assert.equal(response.status, 200, file);
+    assert.ok((await response.text()).includes(`href="${href}"`), file);
+  }
+  await button("2024").click();
+  await link(/View shader titled "Wobble Function" in fullscreen/).click();
+  await page.waitForURL(local(shaderPath).href);
+  await page.getByRole("heading", { name: "Wobble Function" }).waitFor();
+});
+
+test("shader syntax stays legible and expanded across theme changes", async (t) => {
+  const page = await open(t, shaderPath, 900, 700);
+  const supported = await supportsHtmlInCanvas(page);
+  const player = page.locator("#shader [data-canvasui-clear] canvas");
+  const original = await player.elementHandle();
+  await page.getByRole("link", { name: "View code" }).click();
+  await page.getByRole("button", { name: "Show full code" }).click();
+  const position = (await page.locator("#source").boundingBox()).y;
+  await page.getByLabel("Change theme").click();
+  const palettes = new Set();
+  for (const theme of ["Light", "Dark", "Alien", "Gold", "Matrix", "Night", "Rain"]) {
+    await page.getByRole("dialog").getByText(theme, { exact: true }).click();
+    await page.waitForFunction((name) => document.documentElement.classList.contains("theme-" + name), theme.toLowerCase());
+    const effect = supported && theme !== "Light" && theme !== "Dark";
+    await page.waitForFunction((active) => {
+      const capture = document.querySelector("[data-canvasui-content]");
+      if (!active) return !capture;
+      return capture?.querySelector(".shader-stage canvas")
+        && capture.querySelector("#shader-code") && capture.querySelector(".site-footer");
+    }, effect);
+    assert.ok(await player.evaluate((canvas, first) => canvas === first, original));
+    assert.equal((await page.locator("#source").boundingBox()).y, position, theme);
+    assert.equal((await player.boundingBox()).y, 0);
+    const colors = await page.locator("#shader-code").evaluate(async (pre) => {
+      const panel = pre.closest(".shader-panel");
+      await Promise.all(panel.getAnimations({ subtree: true }).map((animation) => animation.finished));
+      const ctx = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+      const luminance = (...layers) => {
+        for (const color of layers) {
+          ctx.fillStyle = color;
+          ctx.fillRect(0, 0, 1, 1);
+        }
+        const [r, g, b] = Array.from(ctx.getImageData(0, 0, 1, 1).data, (byte) => {
+          const v = byte / 255;
+          return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      // Check the translucent layers against the least favorable shader frame.
+      const bg = luminance(
+        document.documentElement.classList.contains("theme-light") ? "black" : "white",
+        getComputedStyle(panel.closest("#source")).backgroundColor,
+        getComputedStyle(panel).backgroundColor,
+      );
+      return ["keyword", "type", "number", "comment"].map((kind) => {
+        const color = getComputedStyle(pre.querySelector(".hljs-" + kind)).color;
+        const fg = luminance(color);
+        return { kind, color, contrast: (Math.max(bg, fg) + 0.05) / (Math.min(bg, fg) + 0.05) };
+      });
+    });
+    for (const { kind, contrast } of colors) assert.ok(contrast >= 4.5, `${theme} ${kind}: ${contrast}`);
+    assert.equal(new Set(colors.map((entry) => entry.color)).size, 4);
+    palettes.add(colors[0].color);
+    assert.equal(await page.locator("#shader-code").getAttribute("data-expanded"), "true");
+  }
+  assert.equal(palettes.size, 7);
+  await page.getByRole("dialog").getByText("Dark", { exact: true }).click();
+  await page.locator("[data-canvasui-content]").waitFor({ state: "detached" });
+  assert.equal((await page.locator("#source").boundingBox()).y, position);
+  assert.ok(await player.evaluate((canvas, first) => canvas === first, original));
+  await page.keyboard.press("Escape");
+  const title = await page.locator("#source-title").boundingBox();
+  assert.ok(title.y >= (await page.locator(".site-head").boundingBox()).height && title.y < 700);
+});
+
+test("a themed mobile source link lands below the header and the footer returns to the shader", async (t) => {
+  const page = await open(t, "/shaders", 390, 825, "no-preference");
+  if (!await supportsHtmlInCanvas(page)) return t.skip("HTML-in-canvas is unavailable in this browser");
+  await page.context().addCookies([{ name: "theme", value: "night", url: base.href }]);
+  await page.goto(local(shaderPath + "#source").href);
+  const capture = page.locator("[data-canvasui-content]");
+  await capture.locator("#shader-code").waitFor();
+  await page.waitForFunction(() => {
+    const top = document.querySelector("#source").getBoundingClientRect().top;
+    return Math.abs(top - document.querySelector(".site-head").getBoundingClientRect().bottom) <= 2;
+  });
+  const footer = capture.locator(".site-footer");
+  await footer.evaluate((el) => el.scrollIntoView({ block: "end", behavior: "instant" }));
+  await footer.getByRole("link", { name: /Back to top/ }).click();
+  await page.waitForFunction(() => document.querySelector("[data-canvasui-content]").scrollTop === 0);
+  assert.ok(await capture.getByRole("link", { name: "View code" }).isVisible());
+});
+
+test("themed shader recording downloads playable video and releases its tracks", async (t) => {
+  const page = await open(t, shaderPath, 808, 600);
+  await page.getByLabel("Change theme").click();
+  await page.getByRole("button", { name: "Night", exact: true }).click();
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => document.querySelector("#shader [data-canvasui-clear] canvas")
+    && !document.querySelector("#shader [data-canvasui-clear] > i"));
+  await page.evaluate(() => {
+    const capture = HTMLCanvasElement.prototype.captureStream;
+    HTMLCanvasElement.prototype.captureStream = function (...args) {
+      if (!this.closest("#shader [data-canvasui-clear]")) throw new Error("Recording the page instead of the shader");
+      window.stream = capture.apply(this, args);
+      return window.stream;
+    };
+  });
+  const record = page.getByRole("button", { name: "Record", exact: true });
+  await record.click();
+  await page.waitForFunction(() => window.stream?.active);
+  await page.getByLabel("Change theme").click();
+  await page.getByRole("button", { name: "Matrix", exact: true }).click();
+  await page.keyboard.press("Escape");
+  assert.equal(await page.evaluate(() => window.stream.active), true);
+  const pending = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Save recording" }).click();
+  const file = await pending;
+  assert.match(file.suggestedFilename(), /^genuary-2024-13\.(webm|mp4)$/);
+  assert.equal(await page.evaluate(() => window.stream.active), false);
+  const path = await file.path();
+  await page.route("**/capture-test", (r) => r.fulfill({ path, contentType: file.suggestedFilename().endsWith(".mp4") ? "video/mp4" : "video/webm" }));
+  const dimensions = await page.evaluate(async () => {
+    const video = document.createElement("video");
+    video.muted = true;
+    video.src = "/capture-test";
+    await video.play();
+    video.pause();
+    return [video.videoWidth, video.videoHeight];
+  });
+  assert.deepEqual(dimensions, await page.locator("#shader [data-canvasui-clear] canvas").evaluate((el) => [el.width, el.height]));
+  await page.evaluate(() => { window.capture = HTMLCanvasElement.prototype.captureStream; HTMLCanvasElement.prototype.captureStream = undefined; });
+  await record.click();
+  await page.getByText("This browser doesn’t support canvas recording.").waitFor();
+  await page.evaluate(() => { HTMLCanvasElement.prototype.captureStream = window.capture; });
+  await record.click();
+  await page.getByLabel("Change theme").click();
+  await page.getByRole("button", { name: "Rain", exact: true }).click();
+  await page.keyboard.press("Escape");
+  assert.equal(await page.evaluate(() => window.stream.active), true);
+  await page.getByRole("link", { name: "More shaders" }).click();
+  await page.waitForFunction(() => !window.stream.active);
+});
+
+test("Cast sends the chosen shader to the receiver and recovers from cancellation", async (t) => {
+  const page = await open(t, "/");
+  // Exercise the real UI and receiver routing without contacting a physical device.
+  await page.route("https://www.gstatic.com/cv/**", (route) => route.fulfill({
+    contentType: "text/javascript",
+    body: `
+      window.chrome.cast = {
+        AutoJoinPolicy: { ORIGIN_SCOPED: "origin" },
+        media: {
+          MediaInfo: class { constructor(contentId) { this.contentId = contentId; } },
+          LoadRequest: class { constructor(media) { this.media = media; } },
+        },
+      };
+      let connected = false;
+      let attempts = 0;
+      const session = {
+        getSessionObj: () => ({ namespaces: window.legacy ? [] : [{ name: "urn:x-cast:com.frady.steven" }] }),
+        sendMessage: async (namespace, data) => {
+          if (window.rejectMessage) return "channel_error";
+          window.sent = { namespace, data };
+        },
+        loadMedia: async (request) => { window.sentMedia = request.media.contentId; },
+      };
+      const context = {
+        setOptions() {},
+        getCurrentSession: () => connected ? session : null,
+        requestSession: async () => {
+          if (!attempts++) throw "cancel";
+          connected = true;
+        },
+      };
+      window.cast = { framework: { CastContext: { getInstance: () => context } } };
+      window.__onGCastApiAvailable?.(true);
+    `,
+  }));
+  await page.goto(local(shaderPath).href);
+  const button = page.getByRole("button", { name: "Cast to Chromecast" });
+  await button.click();
+  await button.click();
+  await page.getByText("Shader sent to Chromecast.").waitFor();
+  const message = await page.evaluate(() => window.sent);
+  assert.equal(message.data.path, "genuary/2024/13");
+  await page.evaluate(() => { window.rejectMessage = true; });
+  await button.click();
+  await page.getByText("Couldn’t cast this shader. Try connecting again.").waitFor();
+  await page.evaluate(() => { window.legacy = true; });
+  await button.click();
+  await page.getByText("Shader sent to Chromecast.").waitFor();
+  assert.equal(await page.evaluate(() => window.sentMedia), "shader/genuary/2024/13");
+  await page.route("https://www.gstatic.com/cast/**", (route) => route.fulfill({
+    contentType: "text/javascript",
+    body: `
+      window.cast = { framework: {
+        messages: { MessageType: { LOAD: "LOAD" } },
+        CastReceiverContext: { getInstance: () => ({
+          addCustomMessageListener: (ns, callback) => { window[ns] = callback; },
+          getPlayerManager: () => ({ setMessageInterceptor: (_, callback) => { window.legacyLoad = callback; } }),
+          start() { window.receiverReady = true; },
+        }) },
+      } };
+    `,
+  }));
+  await page.goto(local("/cast").href);
+  await page.waitForFunction(() => window.receiverReady);
+  await page.evaluate(({ namespace, data }) => window[namespace]({ data }), message);
+  await page.waitForURL("**/cast/shader/genuary/2024/13");
+  await page.locator("canvas").first().waitFor();
+  await page.evaluate(() => window.legacyLoad({ media: { contentId: "shader/genuary/2025/10" } }));
+  await page.waitForURL("**/cast/shader/genuary/2025/10");
 });
 
 test("project filters can be shared, cleared and followed on a phone", async (t) => {
@@ -276,6 +628,16 @@ test("project demos play on demand and stills open at full resolution", async (t
     });
     await page.waitForFunction(() => document.querySelector(".case-media video").currentTime > 0);
     await video.evaluate((el) => el.pause());
+    if (slug === "brainwave") {
+      const { seconds, ratio, player } = await video.evaluate((el) => ({
+        seconds: el.duration,
+        ratio: el.videoWidth / el.videoHeight,
+        player: el.clientWidth / el.clientHeight,
+      }));
+      assert.ok(seconds > 22 && seconds < 23);
+      assert.equal(ratio, 16 / 9);
+      assert.ok(Math.abs(player - ratio) < 0.02);
+    }
   }
   await page.goto(local("/work/slowjam-stream").href);
   const still = page.getByRole("img", { name: /SlowJam Stream’s control panel/ });

@@ -1,0 +1,176 @@
+[data-canvasui-content]:has(#shader) { scroll-padding-top: var(--bar); }
+@media (prefers-reduced-motion: no-preference) {
+  [data-canvasui-content]:has(#shader) { scroll-behavior: smooth; }
+}
+.shader-stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  background: #000;
+}
+/* Only the artwork sticks. Its title and controls scroll away with the intro. */
+.shader-intro {
+  position: relative;
+  margin-top: -100svh;
+  min-height: 100svh;
+  display: grid;
+  align-items: end;
+  color: white;
+  pointer-events: none;
+}
+.shader-intro::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: min(370px, 58%);
+  background: linear-gradient(transparent, #0004 34%, #000b);
+  pointer-events: none;
+}
+.shader-caption {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 24px;
+  padding-block: calc(var(--bar) + 24px) clamp(28px, 5vh, 64px);
+  pointer-events: none;
+}
+.shader-caption h1 {
+  font-size: clamp(34px, 4.2vw, 72px);
+  font-weight: 540;
+  line-height: 1.05;
+  letter-spacing: -.055em;
+  text-shadow: 0 1px 16px #0003;
+}
+.shader-caption .micro { margin-bottom: 12px; text-shadow: 0 1px 6px #0009; }
+.shader-actions, .shader-actions :is(a,button),
+.shader-toolbar, .shader-toolbar > div, .shader-toolbar :is(a,button),
+.shader-file, .shader-expand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.shader-actions {
+  flex: none;
+  position: relative;
+  pointer-events: auto;
+  flex-wrap: wrap;
+}
+.shader-actions :is(a,button) {
+  background: #101012ba;
+  backdrop-filter: blur(14px);
+  color: white;
+  box-shadow: inset 0 0 0 1px #fff3;
+  border-radius: 999px;
+  padding-inline: 18px;
+  min-height: 46px;
+  font-weight: 520;
+  font-size: 14px;
+  letter-spacing: -.02em;
+}
+.shader-actions i { font-size: 18px; }
+.shader-actions button:hover { background: #101012; }
+.shader-actions [data-recording="true"] i { color: #ff705d; }
+.shader-actions button:disabled { cursor: wait; }
+.shader-actions a { background: #fff; color: #111; }
+.shader-actions a:hover { background: var(--signal-ink); color: var(--color-background); }
+.shader-actions [role="status"]:empty { display: none; }
+.shader-actions [role="status"]:not(:empty) {
+  position: absolute;
+  bottom: calc(100% + 12px);
+  right: 0;
+  width: max-content;
+  max-width: min(340px, 85vw);
+  padding: 10px 15px;
+  border-radius: 12px;
+  color: white;
+  background: #121214;
+  font-size: 14px;
+}
+.shader-source {
+  --paper: color-mix(in srgb, var(--color-foreground) 4%, var(--color-background));
+  --wash: color-mix(in srgb, var(--color-foreground) 8%, transparent);
+  --code-keyword: color-mix(in srgb, var(--signal-ink) 80%, var(--color-foreground));
+  --code-function: oklch(from var(--signal-ink) .83 .12 calc(h + 165));
+  --code-value: oklch(from var(--signal-ink) .86 .12 calc(h + 65));
+  --code-note: color-mix(in srgb, var(--color-foreground) 78%, var(--color-background));
+  position: relative;
+  padding-block: clamp(44px, 6vw, 92px);
+  background: color-mix(in srgb, var(--color-background) 75%, transparent);
+  backdrop-filter: blur(14px);
+  box-shadow: inset 0 1px var(--line);
+  pointer-events: none;
+}
+.shader-source > .frame { pointer-events: auto; }
+.theme-light .shader-source {
+  --paper: #fff;
+  --code-function: oklch(from var(--signal-ink) .45 .11 calc(h + 165));
+  --code-value: oklch(from var(--signal-ink) .44 .11 calc(h + 65));
+}
+.shader-panel {
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--paper) 72%, transparent);
+  box-shadow: 0 0 0 1px var(--line);
+  scroll-margin-top: 16px;
+}
+.shader-toolbar {
+  justify-content: space-between;
+  padding: 11px 14px 11px 26px;
+  box-shadow: 0 1px var(--line);
+}
+.shader-toolbar :is(a,.shader-copy), .shader-expand {
+  justify-content: center;
+  min-height: 42px;
+  padding-inline: 14px;
+  border-radius: 999px;
+  font: 500 14px/1.3 var(--font-geist-sans), sans-serif;
+  letter-spacing: -.015em;
+  color: var(--color-foreground);
+}
+.shader-toolbar i, .shader-expand i { font-size: 17px; }
+.shader-toolbar :is(a,.shader-copy):hover, .shader-expand:hover { background: var(--wash); }
+.shader-toolbar [data-copied="true"] { color: var(--signal-ink); }
+.shader-file {
+  color: var(--quiet);
+  font: 13px/1.4 var(--font-geist-mono), monospace;
+  overflow-wrap: anywhere;
+}
+.shader-file i { color: var(--signal-ink); }
+.shader-panel pre {
+  margin: 0;
+  padding: clamp(18px, 2.4vw, 36px);
+  font: 400 clamp(13px, 1.1vw, 16px)/1.7 var(--font-geist-mono), monospace;
+  tab-size: 2;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.shader-panel pre[data-expanded="false"] { max-height: 18lh; overflow: clip; }
+.shader-panel pre[data-expanded="false"][data-overflows="true"] {
+  mask-image: linear-gradient(black 72%, transparent);
+}
+.shader-panel code { display: block; font: inherit; }
+.shader-panel :is(.hljs-comment,.hljs-quote) { color: var(--code-note); font-style: italic; }
+.shader-panel :is(.hljs-keyword,.hljs-selector-tag) { color: var(--code-keyword); }
+.shader-panel :is(.hljs-type,.hljs-built_in,.hljs-title,.hljs-function,.hljs-variable) { color: var(--code-function); }
+.shader-panel :is(.hljs-number,.hljs-string,.hljs-literal,.hljs-meta,.hljs-attr) { color: var(--code-value); }
+.shader-panel .shader-expand {
+  width: 100%;
+  min-height: 54px;
+  border-radius: 0 0 18px 18px;
+  box-shadow: 0 -1px var(--line);
+}
+.shader-return { margin-top: 24px; }
+.shader-return:hover { color: var(--signal-ink); }
+
+@media (max-width: 860px) {
+  .shader-caption { flex-direction: column; align-items: start; }
+  .shader-actions [role="status"]:not(:empty) { position: static; order: -1; width: 100%; }
+}
+@media (max-width: 680px) {
+  .shader-toolbar { flex-direction: column; align-items: start; padding: 15px 10px 7px; }
+  .shader-file { padding-inline: 10px; font-size: 12px; }
+  .shader-toolbar :is(a,.shader-copy), .shader-actions :is(a,button) { padding-inline: 12px; font-size: 13px; }
+  .shader-source .section-head { flex-wrap: wrap; gap: 6px; }
+  .shader-panel pre[data-expanded="false"] { max-height: 24lh; }
+}

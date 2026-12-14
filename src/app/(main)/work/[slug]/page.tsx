@@ -72,6 +72,7 @@ export default async function ProjectPage(props: Props) {
                 controls
                 playsInline
                 preload="metadata"
+                style={{ aspectRatio: p.videoAspect }}
                 poster={poster(p)}
                 aria-label={p.name + " demo"}
                 src={"/projects/" + p.video + ".webm"}

@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
 import { shaderData } from "@/data/shaders";
+import { supportsWebGL2 } from "@/components/shader/use-webgl";
 
 // The gallery still covers startup and stays visible without WebGL.
 const Player = dynamic(() => import("./player"), { ssr: false });
@@ -18,10 +19,7 @@ const selection = [
 type Playback = "poster" | "playing" | "paused" | "unavailable";
 
 function startPlayback(): Playback {
-  const gl = document.createElement("canvas").getContext("webgl2");
-  if (!gl) return "unavailable";
-  gl.getExtension("WEBGL_lose_context")?.loseContext();
-  return "playing";
+  return supportsWebGL2() ? "playing" : "unavailable";
 }
 
 export function Artwork() {
