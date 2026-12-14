@@ -182,7 +182,8 @@ export default function Home() {
             <p className="role">{role}</p>
             <p className="intro-text">
               I’ve spent {yearsOfExperience()}+ years building interfaces for games, live events and
-              satellite hardware. Now I use AI to build tools for DJs and travelers.
+              satellite hardware. Today I design and ship products for musicians, travelers and
+              businesses while exploring creative coding.
             </p>
             <div className="actions">
               <a href="#work" className="pill solid">
