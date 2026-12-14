@@ -204,7 +204,7 @@ html { scroll-padding-top: var(--bar, 84px); }
 .intro h1 { margin-block: 22px 18px; }
 .role { font-size: clamp(21px, 1.82vw, 32px); font-weight: 480; letter-spacing: -.041em; line-height: 1.28; }
 .intro-text {
-  max-width: min(43vw, 490px);
+  max-width: min(50vw, 32em);
   margin-top: 15px;
   line-height: 1.55;
   color: var(--quiet);
@@ -386,7 +386,6 @@ html:not(.theme-dark) .art-info { color: var(--color-foreground); background: va
   .utilities { gap: 1px; }
   .utilities .contact { margin-left: 6px; }
   .intro-inner { min-height: 476px; }
-  .intro-text { max-width: 45vw; }
   .role { max-width: 49vw; }
   .footer-main { gap: 4%; }
   .footer-main .inline-links { gap: 0 16px; }
