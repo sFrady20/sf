@@ -49,14 +49,6 @@ export const NAMED_THEMES: ThemeMeta[] = [
     accent: "oklch(0.76 0.07 180)",
   },
   {
-    id: "gold",
-    label: "Gold",
-    icon: "icon-[ri--vip-crown-fill]",
-    bg: "oklch(0.16 0.005 90)",
-    fg: "oklch(0.84 0.09 90)",
-    accent: "oklch(0.78 0.13 90)",
-  },
-  {
     id: "matrix",
     label: "Matrix",
     icon: "icon-[ri--terminal-box-fill]",
@@ -114,7 +106,6 @@ export const THEME_CLASS_NAMES = [
   "theme-matrix",
   "theme-night",
   "theme-rain",
-  "theme-gold",
   "theme-holiday-valentine",
   "theme-holiday-independence",
   "theme-holiday-halloween",

@@ -5,6 +5,7 @@ import { chromium } from "playwright-core";
 
 const base = new URL(process.env.PORTFOLIO_URL ?? "http://127.0.0.1:3260");
 const local = (path) => new URL(path, base);
+const illustratedThemes = ["Alien", "Matrix", "Night", "Rain"];
 let browser;
 
 before(async () => {
@@ -135,7 +136,7 @@ test("the live hero fades without seams inside HTML-in-canvas themes", async (t)
   const page = await open(t, "/", 1723, 984, "no-preference");
   if (!await supportsHtmlInCanvas(page)) return t.skip("HTML-in-canvas is unavailable in this browser");
   await page.getByLabel("Change theme").click();
-  await page.getByRole("button", { name: "Gold", exact: true }).click();
+  await page.getByRole("button", { name: "Night", exact: true }).click();
   await page.keyboard.press("Escape");
 
   // Fractional zoom can put the DOM and WebGL edges on different pixels.
@@ -268,7 +269,7 @@ test("theme accents carry through to the portfolio and survive a reload", async 
   await page.getByText("Light", { exact: true }).click();
   await page.waitForFunction(() => document.documentElement.classList.contains("theme-light"));
   assert.notEqual((await accents()).dot, original.dot);
-  for (const name of ["Alien", "Gold", "Matrix", "Night", "Rain"]) {
+  for (const name of illustratedThemes) {
     await page.getByRole("button", { name, exact: true }).click();
     await page.waitForFunction(
       (id) => document.documentElement.classList.contains(id),
@@ -298,7 +299,7 @@ test("theme artwork, shuffle, keyboard navigation and legacy preferences", async
   await panel.waitFor();
   assert.equal(await panel.getByRole("radio", { name: "Dark" }).getAttribute("aria-checked"), "true");
   assert.equal(await button("Custom").count(), 0);
-  assert.equal(await gallery.getByRole("button").count(), 5);
+  assert.deepEqual(await gallery.getByRole("button").allTextContents(), illustratedThemes);
   assert.notEqual(await panel.evaluate((el) => getComputedStyle(el).backgroundColor), "rgba(0, 0, 0, 0)");
   const widths = await gallery.getByRole("button").evaluateAll((buttons) =>
     Promise.all(buttons.map(async (el) => {
@@ -396,7 +397,8 @@ test("shader syntax stays legible and expanded across theme changes", async (t) 
   const position = (await page.locator("#source").boundingBox()).y;
   await page.getByLabel("Change theme").click();
   const palettes = new Set();
-  for (const theme of ["Light", "Dark", "Alien", "Gold", "Matrix", "Night", "Rain"]) {
+  const themes = ["Light", "Dark", ...illustratedThemes];
+  for (const theme of themes) {
     await page.getByRole("dialog").getByText(theme, { exact: true }).click();
     await page.waitForFunction((name) => document.documentElement.classList.contains("theme-" + name), theme.toLowerCase());
     const effect = supported && theme !== "Light" && theme !== "Dark";
@@ -441,7 +443,7 @@ test("shader syntax stays legible and expanded across theme changes", async (t) 
     palettes.add(colors[0].color);
     assert.equal(await page.locator("#shader-code").getAttribute("data-expanded"), "true");
   }
-  assert.equal(palettes.size, 7);
+  assert.equal(palettes.size, themes.length);
   await page.getByRole("dialog").getByText("Dark", { exact: true }).click();
   await page.locator("[data-canvasui-content]").waitFor({ state: "detached" });
   assert.equal((await page.locator("#source").boundingBox()).y, position);

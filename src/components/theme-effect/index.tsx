@@ -88,100 +88,67 @@ function ThemeEffect({ children, enabled = true }: { children: ReactNode; enable
   const inner = <div className="min-h-full">{children}</div>;
 
   switch (theme) {
-    //teal energy shield, hex lattice charges near the cursor and
-    //clicks set off shockwaves
+    // An aperture overhead, a responsive membrane around the pointer.
     case "alien":
       return (
         <ForceField
           className={cls}
           shape="hexagon"
-          color={[0.1, 0.62, 0.58]}
-          edgeColor={[0.5, 0.95, 0.88]}
-          opacity={0.85}
-          cellScale={18}
-          //no lattice at rest - clicks are the only thing that draw it
-          gridOpacity={0}
+          color={[0.035, 0.76, 0.59]}
+          edgeColor={[0.63, 1, 0.84]}
+          opacity={0.94}
+          cellScale={desktop ? 17 : 11}
+          gridOpacity={0.075}
           flashIntensity={0}
-          lineWidth={0.014}
-          gridReveal="click"
-          gridRevealStrength={1.6}
-          hoverRadius={520}
-          tint={0.08}
-          grain={0.15}
-          //clicks hit harder on desktop - wider, further, more push
-          rippleIntensity={desktop ? 0.18 : 0.12}
-          rippleWidth={desktop ? 0.08 : 0.045}
-          rippleSpeed={desktop ? 0.65 : 0.5}
-          rippleDuration={desktop ? 2.2 : 1.6}
-          rippleMaxRadius={desktop ? 1.4 : 0.85}
-          impactRadius={desktop ? 0.26 : 0.16}
-          refraction={desktop ? 36 : 26}
+          lineWidth={0.018}
+          gridReveal="both"
+          gridRevealStrength={0.85}
+          gridRevealRadius={desktop ? 174 : 112}
+          gridFade={0.95}
+          hoverRadius={desktop ? 134 : 92}
+          hoverGlow={0.32}
+          hoverCharge={0.6}
+          flowIntensity={0.36}
+          edgeGlow={0.22}
+          haze={0}
+          tint={0.48}
+          grain={0.055}
+          bloom={0.72}
+          bloomThreshold={0.2}
+          rippleIntensity={0.56}
+          rippleWidth={desktop ? 0.054 : 0.07}
+          rippleSpeed={desktop ? 0.73 : 1.06}
+          rippleDuration={desktop ? 1.7 : 1.35}
+          rippleMaxRadius={desktop ? 1.25 : 1.45}
+          impactRadius={0.26}
+          refraction={desktop ? 22 : 13}
+          aberration={0.65}
         >
           {inner}
         </ForceField>
       );
 
-    //gold flame low on the screen, more embers than inferno
-    case "gold":
-      return (
-        <Blaze
-          className={cls}
-          sparkColor={[1, 0.76, 0.22]}
-          smokeColor={[0.85, 0.6, 0.18]}
-          height={0.5}
-          sparks={0.45}
-          sparkDensity={1.3}
-          layers={3}
-          smoke={0.35}
-          glow={1.3}
-          distortion={0.4}
-          distortionScale={0.55}
-          speed={0.85}
-        >
-          {inner}
-        </Blaze>
-      );
-
-    //the page is cipher text until the cursor decrypts it
+    // Two depths of digital rain. Point or tap to uncover the live picture.
     case "matrix":
       return (
         <DecryptReveal
           className={cls}
-          radius={640}
-          softness={0.7}
-          cell={11}
-          color="#3ddc74"
-          background="#0c130d"
-          colored={0.9}
-          scramble={0.12}
-          scrambleSpeed={8}
-          edgeGlow={2}
-          edgeTint={0.8}
-          aberration={8}
-          passthrough={0.12}
-          charset="ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉ0123456789"
+          radius={desktop ? 220 : 136}
+          cell={desktop ? 21 : 17}
         >
           {inner}
         </DecryptReveal>
       );
 
-    //moonlit clouds creeping across a night sky
     case "night":
       return (
         <Clouds
+          moonlit
           className={cls}
-          color={[0.2, 0.22, 0.36]}
-          opacity={0.4}
-          cover={0.05}
-          density={2.6}
-          speed={0.22}
-          scale={0.55}
-          shading={0.55}
-          shadow={0.22}
-          shadowSoftness={1}
+          speed={1}
           wind={1}
-          windRadius={110}
-          quality={0.6}
+          windRadius={desktop ? 126 : 84}
+          quality={desktop ? 0.6 : 0.5}
         >
           {inner}
         </Clouds>

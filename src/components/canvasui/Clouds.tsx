@@ -9,6 +9,7 @@ import {
 } from "react";
 import { MAX_DPR } from "./quality";
 import { paintCapture, watchNested } from "./nested";
+import { NIGHT_COMPOSITE, NIGHT_FIELD } from "./NightSky";
 
 export interface CloudsOptions {
   scale?: number;
@@ -278,6 +279,7 @@ export function supportsHtmlInCanvas(): boolean {
 export function createClouds(
   elements: CloudsElements,
   options: CloudsOptions = {},
+  moonlit = false,
 ): CloudsInstance | null {
   const config = { ...DEFAULTS, ...options };
   const { source, content, output } = elements;
@@ -339,9 +341,9 @@ export function createClouds(
     return { program, vs, fs, uniforms };
   }
 
-  const field = link(FIELD_FRAG);
+  const field = link(moonlit ? NIGHT_FIELD : FIELD_FRAG);
   const windPass = link(WIND_FRAG);
-  const composite = link(COMPOSITE_FRAG);
+  const composite = link(moonlit ? NIGHT_COMPOSITE : COMPOSITE_FRAG);
 
   const quad = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, quad);
@@ -403,6 +405,7 @@ export function createClouds(
 
   let fieldW = 0;
   let fieldH = 0;
+  let lastFieldTime = -1;
   let contentScaleX = 1;
   let contentScaleY = 1;
 
@@ -463,6 +466,7 @@ export function createClouds(
     const nextW = Math.max(16, Math.round(output.clientWidth * q));
     const nextH = Math.max(16, Math.round(output.clientHeight * q));
     if (nextW !== fieldW || nextH !== fieldH) {
+      lastFieldTime = -1;
       fieldW = nextW;
       fieldH = nextH;
       gl!.bindTexture(gl!.TEXTURE_2D, fieldTexture);
@@ -494,11 +498,14 @@ export function createClouds(
       }
     }
     if (htmlInCanvas) {
-      const cssWidth = Math.max(1, Math.round(source.clientWidth));
-      const cssHeight = Math.max(1, Math.round(source.clientHeight));
-      if (source.width !== cssWidth || source.height !== cssHeight) {
-        source.width = cssWidth;
-        source.height = cssHeight;
+      // Avoid resampling small type twice on phones. Keep the existing
+      // CSS-pixel capture on larger canvases to limit per-frame uploads.
+      const captureScale = moonlit && cw <= 760 ? dpr : 1;
+      const captureWidth = Math.max(1, Math.round(source.clientWidth * captureScale));
+      const captureHeight = Math.max(1, Math.round(source.clientHeight * captureScale));
+      if (source.width !== captureWidth || source.height !== captureHeight) {
+        source.width = captureWidth;
+        source.height = captureHeight;
       }
       paintable.requestPaint!();
     }
@@ -529,12 +536,10 @@ export function createClouds(
   let hasPointer = false;
   let lastPointerMove = 0;
 
-  let time = Math.random() * 64;
+  let time = moonlit ? 0 : Math.random() * 64;
 
-  function render(delta: number) {
-    uploadContent();
-
-    gl!.bindFramebuffer(gl!.FRAMEBUFFER, fbo);
+  function drawField() {
+    lastFieldTime = time;
     gl!.framebufferTexture2D(
       gl!.FRAMEBUFFER,
       gl!.COLOR_ATTACHMENT0,
@@ -542,21 +547,26 @@ export function createClouds(
       fieldTexture,
       0,
     );
-    gl!.viewport(0, 0, fieldW, fieldH);
     gl!.useProgram(field.program);
     gl!.uniform2f(field.uniforms.uResolution, fieldW, fieldH);
+    const parallax = !moonlit || !reducedMotion;
     gl!.uniform2f(
       field.uniforms.uOffset,
-      content.scrollLeft / Math.max(content.clientWidth, 1),
-      -content.scrollTop / Math.max(content.clientHeight, 1),
+      parallax ? content.scrollLeft / Math.max(content.clientWidth, 1) : 0,
+      parallax ? -content.scrollTop / Math.max(content.clientHeight, 1) : 0,
     );
     gl!.uniform1f(field.uniforms.uTime, time);
-    gl!.uniform1f(field.uniforms.uScale, Math.max(config.scale, 0.05));
-    gl!.uniform1f(field.uniforms.uCover, Math.max(config.cover, 0));
-    gl!.uniform1f(field.uniforms.uDensity, Math.max(config.density, 0));
+    if (!moonlit) {
+      gl!.uniform1f(field.uniforms.uScale, Math.max(config.scale, 0.05));
+      gl!.uniform1f(field.uniforms.uCover, Math.max(config.cover, 0));
+      gl!.uniform1f(field.uniforms.uDensity, Math.max(config.density, 0));
+    }
     gl!.drawArrays(gl!.TRIANGLE_STRIP, 0, 4);
+  }
 
+  function drawWind(delta: number) {
     const prevWind = windTextures[windIndex];
+    if (moonlit && (!lastPointerMove || reducedMotion)) return prevWind;
     const nextWind = windTextures[1 - windIndex];
     windIndex = 1 - windIndex;
     gl!.framebufferTexture2D(
@@ -587,15 +597,25 @@ export function createClouds(
     gl!.drawArrays(gl!.TRIANGLE_STRIP, 0, 4);
     prevPointerX = pointerX;
     prevPointerY = pointerY;
+    return nextWind;
+  }
 
+  function render(delta: number) {
+    uploadContent();
+    gl!.bindFramebuffer(gl!.FRAMEBUFFER, fbo);
+    gl!.viewport(0, 0, fieldW, fieldH);
+    // The slow-moving Night banks can reuse their texture between frames.
+    // Keep the live page, pointer response and stars at display cadence.
+    const redrawField = !moonlit || time - lastFieldTime >= 1 / 30;
+    if (redrawField) drawField();
+    const nextWind = drawWind(delta);
     gl!.bindFramebuffer(gl!.FRAMEBUFFER, null);
-    gl!.bindTexture(gl!.TEXTURE_2D, fieldTexture);
-    gl!.generateMipmap(gl!.TEXTURE_2D);
 
     gl!.viewport(0, 0, output.width, output.height);
     gl!.useProgram(composite.program);
     gl!.activeTexture(gl!.TEXTURE0);
     gl!.bindTexture(gl!.TEXTURE_2D, fieldTexture);
+    if (redrawField) gl!.generateMipmap(gl!.TEXTURE_2D);
     gl!.uniform1i(composite.uniforms.uField, 0);
     gl!.activeTexture(gl!.TEXTURE1);
     gl!.bindTexture(gl!.TEXTURE_2D, contentTexture);
@@ -609,6 +629,32 @@ export function createClouds(
       contentScaleX,
       contentScaleY,
     );
+    if (moonlit) {
+      const u = composite.uniforms;
+      const art = content.querySelector(".artwork")?.getBoundingClientRect();
+      const copy = content.querySelector(".intro-copy")?.getBoundingClientRect();
+      const box = output.getBoundingClientRect();
+      gl!.uniform2f(u.uView, box.width, box.height);
+      gl!.uniform4f(
+        u.uArt,
+        art ? art.left - box.left : 0,
+        art ? art.top - box.top : 0,
+        art?.width ?? 0,
+        art?.height ?? 0,
+      );
+      gl!.uniform2f(
+        u.uCopyEnd,
+        copy ? copy.right - box.left : 0,
+        copy ? copy.bottom - box.top : 0,
+      );
+      const stage = content.querySelector(".shader-stage");
+      gl!.uniform1f(u.uStage, stage ? Math.max(0, box.height - content.scrollTop) : 0);
+      gl!.uniform1f(u.uTime, reducedMotion ? 0 : time);
+      gl!.uniform1f(u.uScroll, reducedMotion ? 0 : content.scrollTop);
+      gl!.uniform1f(u.uWindAmt, reducedMotion ? 0 : config.wind);
+      gl!.drawArrays(gl!.TRIANGLE_STRIP, 0, 4);
+      return;
+    }
     gl!.uniform3f(
       composite.uniforms.uBase,
       baseColor[0],
@@ -664,11 +710,11 @@ export function createClouds(
       running = false;
       return;
     }
-    const delta = Math.min((now - lastTime) / 1000, 1 / 30);
+    const delta = Math.min((now - lastTime) / 1000, moonlit ? 0.1 : 1 / 30);
     lastTime = now;
-    if (!reducedMotion) time += delta * config.speed * 0.03;
+    if (!reducedMotion) time += delta * config.speed * (moonlit ? 1 : 0.03);
     render(delta);
-    const windActive = now - lastPointerMove < 3000;
+    const windActive = !(moonlit && reducedMotion) && now - lastPointerMove < 3000;
     if (reducedMotion && !windActive && !contentDirty) {
       running = false;
       return;
@@ -689,6 +735,7 @@ export function createClouds(
 
   function onMotionChange() {
     reducedMotion = motionQuery.matches;
+    lastFieldTime = -1;
     start();
   }
   motionQuery.addEventListener("change", onMotionChange);
@@ -707,6 +754,7 @@ export function createClouds(
   intersection.observe(output);
 
   function onPointerMove(event: PointerEvent) {
+    if (moonlit && reducedMotion) return;
     const rect = output.getBoundingClientRect();
     const x = (event.clientX - rect.left) / Math.max(rect.width, 1);
     const y = 1 - (event.clientY - rect.top) / Math.max(rect.height, 1);
@@ -727,6 +775,7 @@ export function createClouds(
 
   //scrolling isn't a change as far as paint's concerned
   function onContentScroll() {
+    if (!reducedMotion) lastFieldTime = -1;
     if (htmlInCanvas) paintable.requestPaint!();
     start();
   }
@@ -799,6 +848,7 @@ export function createClouds(
 }
 
 export interface CloudsProps extends CloudsOptions {
+  moonlit?: boolean;
   children: ReactNode;
   className?: string;
   style?: React.CSSProperties;
@@ -810,6 +860,7 @@ export function Clouds({
   children,
   className,
   style,
+  moonlit = false,
   ...options
 }: CloudsProps) {
   const sourceRef = useRef<HTMLCanvasElement>(null);
@@ -834,13 +885,14 @@ export function Clouds({
     instanceRef.current = createClouds(
       { source, content, output },
       initialOptions,
+      moonlit,
     );
     if (native && !instanceRef.current) setFailed(true);
     return () => {
       instanceRef.current?.destroy();
       instanceRef.current = null;
     };
-  }, [initialOptions, native]);
+  }, [initialOptions, native, moonlit]);
 
   useEffect(() => {
     instanceRef.current?.setOptions(options);
