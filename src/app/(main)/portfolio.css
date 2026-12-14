@@ -207,6 +207,8 @@ html { scroll-padding-top: var(--bar, 84px); }
   mask-composite: intersect;
 }
 .artwork img { object-fit: cover; object-position: center; }
+/* Keep the poster visible until the player's first-frame spinner is gone. */
+.artwork > [data-canvasui-clear]:has(> i) { opacity: 0; }
 @media (min-width: 761px) and (max-height: 825px) {
   .intro-inner { min-height: 0; padding-block: clamp(42px, 7vh, 60px); }
   .intro h1 { font-size: clamp(68px, 7.4vw, 105px); margin-block: 17px 15px; }

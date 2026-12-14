@@ -7,8 +7,8 @@ import {
   SavedPalettes,
 } from "./components";
 import { Metadata } from "next";
-import { Button } from "earthling-ui/button";
-import Link from "next/link";
+import { ToolShell } from "../shell";
+import { ToolHeader, ToolProse } from "../ui";
 
 export const metadata: Metadata = {
   title: "Procedural Palette Generation Tool - Steven Frady",
@@ -30,28 +30,17 @@ export const metadata: Metadata = {
 
 export default async function () {
   return (
-    <div className="py-[100px] md:pt-[132px] flex-1">
-      <div className="container flex flex-col max-w-[1000px]">
-        <div>
-          <Button material={"ghost"} className="gap-2 -ml-4" asChild>
-            <Link href="/tools">
-              <i className="icon-[ri--arrow-left-line]" />
-              <div>More tools</div>
-            </Link>
-          </Button>
-        </div>
-        <article>
-          <Intro />
-        </article>
-        <div className="flex flex-col gap-10 mt-10">
-          <PaletteProvider>
-            <PaletteEditor />
-            <PaletteExamples />
-            <PaletteExport />
-            <SavedPalettes />
-          </PaletteProvider>
-        </div>
+    <ToolShell>
+      <div className="flex flex-col gap-8">
+        <ToolHeader title="Shader palette" description="Tune a cosine gradient, preview it in motion and copy the GLSL." />
+        <PaletteProvider>
+          <PaletteEditor />
+          <PaletteExamples />
+          <PaletteExport />
+          <SavedPalettes />
+        </PaletteProvider>
       </div>
-    </div>
+      <ToolProse><Intro /></ToolProse>
+    </ToolShell>
   );
 }

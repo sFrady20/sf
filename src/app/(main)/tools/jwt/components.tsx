@@ -73,7 +73,7 @@ export function JwtTool() {
     <div className="flex flex-col gap-8">
       <ToolHeader
         title="JWT Decoder"
-        description="Paste a JSON Web Token to inspect its header and claims. Decoding happens entirely in your browser — the token is never sent anywhere, and signatures are not verified."
+        description="Inspect a JSON Web Token’s header and claims in your browser. This decoder doesn’t verify signatures."
       />
 
       <Panel>

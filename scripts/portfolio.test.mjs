@@ -15,8 +15,8 @@ before(async () => {
 });
 after(async () => browser?.close());
 
-async function open(t, path, width = 1280, height = 800) {
-  const page = await browser.newPage({ viewport: { width, height }, reducedMotion: "reduce" });
+async function open(t, path, width = 1280, height = 800, reducedMotion = "reduce") {
+  const page = await browser.newPage({ viewport: { width, height }, reducedMotion });
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.route("**/*", (route) => {
@@ -96,18 +96,66 @@ test("short menu, Escape, resize, scroll and keyboard navigation", async (t) => 
   await page.waitForFunction(() => scrollY === 0);
 });
 
-test("featured work, gallery controls, theme switching and command search", async (t) => {
+test("the homepage shader starts on Wobble Function and animates on arrival", async (t) => {
+  const page = await open(t, "/", 960, 720, "no-preference");
+  const artwork = page.getByRole("group", { name: "Featured shaders" });
+  const pause = artwork.getByRole("button", { name: "Pause shader" });
+  const play = artwork.getByRole("button", { name: "Play shader" });
+  const canvas = artwork.locator("canvas");
+  const initial = artwork.getByRole("link", { name: /^Wobble Function$/i });
+  assert.equal(await initial.getAttribute("href"), "/shaders/genuary/2024/13");
+  await pause.waitFor();
+  await canvas.waitFor();
+  await page.waitForFunction(() => {
+    const player = document.querySelector(".artwork > [data-canvasui-clear]");
+    return player && getComputedStyle(player).opacity === "1" && !player.querySelector("i");
+  });
+  const first = await canvas.screenshot();
+  const second = await canvas.screenshot();
+  assert.ok(!first.equals(second), "Expected live shader frames without a click");
+  await pause.click();
+  await play.waitFor();
+  await play.click();
+  await artwork.getByLabel("Next shader").click();
+  await artwork.getByRole("link", { name: /^TAU$/i }).waitFor();
+  await pause.waitFor();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await play.waitFor();
+});
+
+test("the gallery still and navigation work without WebGL", async (t) => {
+  const page = await open(t, "/work", 375, 812, "no-preference");
+  await page.addInitScript(() => {
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+      return type === "webgl2" ? null : getContext.call(this, type, ...args);
+    };
+  });
+  await page.goto(local("/").href);
+  const artwork = page.getByRole("group", { name: "Featured shaders" });
+  await artwork.getByText("WebGL unavailable").waitFor();
+  await artwork.locator("img").evaluate((image) => image.decode());
+  await artwork.getByRole("link", { name: /^Wobble Function$/i }).waitFor();
+  await artwork.getByLabel("Previous shader").click();
+  await artwork.getByRole("link", { name: /^VHS$/i }).waitFor();
+  assert.equal(await artwork.locator("canvas").count(), 0);
+});
+
+test("featured work, reduced motion, theme switching and command search", async (t) => {
   const page = await open(t, "/");
   const main = page.getByRole("main");
+  const artwork = main.getByRole("group", { name: "Featured shaders" });
   assert.equal(await main.locator("canvas,video[autoplay]").count(), 0);
   assert.deepEqual(
     await main.locator("#work .feature").evaluateAll((links) => links.map((link) => link.pathname)),
     ["/work/linq", "/work/dealerrev", "/work/wanderseat"],
   );
   await page.getByLabel("Next shader").click();
-  await main.getByRole("link", { name: /^VHS$/i }).waitFor();
+  await artwork.getByRole("link", { name: /^TAU$/i }).waitFor();
+  assert.ok(await page.getByLabel("Play shader").isVisible());
+  assert.equal(await main.locator("canvas").count(), 0);
   await page.getByLabel("Previous shader").click();
-  await main.getByRole("link", { name: /Screensaver/i }).waitFor();
+  await artwork.getByRole("link", { name: /^Wobble Function$/i }).waitFor();
   await page.getByLabel("Change theme").click();
   await page.getByText("Light", { exact: true }).click();
   await page.waitForFunction(() => document.documentElement.classList.contains("theme-light"));
@@ -278,4 +326,82 @@ test("primary routes resolve, including the original tools and shader gallery", 
     assert.equal(res.status, 200, path);
     assert.match(await res.text(), /<main/, path);
   }
+});
+
+test("tools can be saved, filtered and opened at a specific conversion", async (t) => {
+  const page = await open(t, "/tools");
+  const directory = page.locator(".tool-open");
+  const count = await directory.count();
+  assert.ok(count >= 30);
+  await page.getByRole("button", { name: "Save Image converter" }).click();
+  await page.getByRole("button", { name: /^Saved/ }).click();
+  await page.getByRole("button", { name: "List view" }).click();
+  await page.reload();
+  await page.locator(".tool-list .tool-open").waitFor();
+  assert.equal(await directory.count(), 1);
+  assert.equal(await directory.getAttribute("href"), "/tools/convert");
+  await page.getByRole("button", { name: "All tools" }).click();
+  await page.keyboard.press("/");
+  const search = page.getByRole("searchbox", { name: "Search tools" });
+  assert.ok(await search.evaluate((input) => document.activeElement === input));
+  await search.fill("png to webp");
+  await page.waitForURL(/q=png/, { waitUntil: "commit" });
+  await search.press("Enter");
+  await page.waitForURL("**/tools/convert/png-to-webp", { waitUntil: "commit" });
+  const button = page.getByRole("button", { name: "Save Image converter" });
+  await page.locator(".tool-save[aria-pressed=true]").waitFor();
+  await button.click();
+  await page.goBack();
+  await search.fill("unknown-tool-name-0000");
+  await page.getByRole("button", { name: "Show all tools" }).click();
+  await page.waitForFunction((n) => document.querySelectorAll(".tool-open").length === n, count);
+});
+
+test("switching tools, editing JSON and copying with limited permissions", async (t) => {
+  const page = await open(t, "/tools", 375, 800);
+  await page.getByRole("combobox", { name: "Filter tools" }).selectOption("text");
+  await page.getByRole("link", { name: /Encode, decode/ }).click();
+  const input = page.getByRole("textbox", { name: "Input", exact: true });
+  await input.fill('{"level":42}');
+  await page.locator(".tool-panel").last().getByText("42", { exact: true }).waitFor();
+  await page.getByLabel("Transform").selectOption("json-minify");
+  await page.waitForURL("**/tools/text/json-minify", { waitUntil: "commit" });
+  await page.evaluate(() => Object.defineProperty(navigator, "clipboard", { value: undefined }));
+  await page.getByRole("button", { name: "Copy", exact: true }).click();
+  const fallback = page.getByRole("dialog", { name: "Copy manually" });
+  assert.equal(await fallback.getByLabel("Text to copy").inputValue(), '{"level":42}');
+  await fallback.getByRole("button", { name: "Done" }).click();
+  await page.getByLabel("Switch tool").selectOption("/tools/word-counter");
+  await page.getByLabel("Text to count").fill("one two three");
+  assert.equal(await page.locator(".tool-metrics dd").first().textContent(), "3");
+});
+
+test("tool previews, name suggestions and the GLSL reference work on mobile", async (t) => {
+  const page = await open(t, "/tools/app-name-generator", 340, 770);
+  await page.getByLabel("Keywords").fill("studio");
+  const suggestion = page.locator(".tool-suggestion span").first();
+  const first = await suggestion.innerText();
+  assert.match(first, /^Studio/);
+  await page.getByRole("button", { name: "More names" }).click();
+  assert.notEqual(await suggestion.innerText(), first);
+  await page.getByLabel("Switch tool").selectOption("/tools/shader-fn-lib");
+  await page.getByLabel("Search functions").fill("smoothstep");
+  assert.equal(await page.locator(".function-grid h2").innerText(), "smoothstep()");
+  await page.getByLabel("Switch tool").selectOption("/tools/palette");
+  await page.getByLabel("Red Phase value").fill("0.64");
+  assert.equal(await page.getByRole("slider", { name: "Red Phase" }).inputValue(), "0.64");
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+});
+
+test("the image converter accepts a PNG and returns a WebP", async (t) => {
+  if (!["127.0.0.1", "localhost"].includes(base.hostname)) {
+    return t.skip("Only submit test files to a loopback server");
+  }
+  const page = await open(t, "/tools/convert/png-to-webp");
+  await page.getByLabel("Choose an image").setInputFiles("public/portrait.png");
+  const response = page.waitForResponse((res) => res.url().endsWith("/api/convert/to/webp"));
+  await page.getByRole("button", { name: "Convert & Download" }).click();
+  const result = await response;
+  assert.equal(result.status(), 200);
+  assert.equal(result.headers()["content-type"], "image/webp");
 });

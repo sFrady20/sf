@@ -16,6 +16,7 @@ import {
   ToolProse,
 } from "../ui";
 import { getHashAlgo, hashAlgos } from "./hashes";
+import { origin } from "@/data/profile";
 
 //one component serves /tools/hash and every /tools/hash/[algo] page.
 //no url sync for the input on purpose - hashed text is often a secret
@@ -26,14 +27,24 @@ export function HashTool(props: { initialAlgo?: string }) {
   const [input, setInput] = useState("Hello, World!");
   const [uppercase, setUppercase] = useState(false);
   const [digests, setDigests] = useState<Record<string, string>>({});
+  const [unavailable, setUnavailable] = useState<string[]>([]);
 
   //webcrypto is async, so all digests land together in one effect
   useEffect(() => {
     let stale = false;
-    Promise.all(
-      hashAlgos.map(async (a) => [a.slug, await a.digest(input)] as const),
+    Promise.allSettled(
+      hashAlgos.map((a) => a.digest(input)),
     ).then((entries) => {
-      if (!stale) setDigests(Object.fromEntries(entries));
+      if (stale) return;
+      const values: Record<string, string> = {};
+      const failed: string[] = [];
+      entries.forEach((entry, i) => {
+        const slug = hashAlgos[i].slug;
+        if (entry.status === "fulfilled") values[slug] = entry.value;
+        else failed.push(slug);
+      });
+      setDigests(values);
+      setUnavailable(failed);
     });
     return () => {
       stale = true;
@@ -49,7 +60,7 @@ export function HashTool(props: { initialAlgo?: string }) {
     <div className="flex flex-col gap-8">
       <ToolHeader
         title={`${algo.label} Hash Generator`}
-        description={`Type or paste text and get its ${algo.label} digest instantly. Hashing runs entirely in your browser — nothing is sent anywhere.`}
+        description={`Type or paste text to calculate its ${algo.label} digest in your browser.`}
       />
 
       <div className="flex flex-row flex-wrap items-center gap-x-8 gap-y-4">
@@ -105,7 +116,12 @@ export function HashTool(props: { initialAlgo?: string }) {
           )}
         </PanelHeader>
         <div className="p-4 font-mono text-sm md:text-base select-all break-all">
-          {result ?? <span className="opacity-40">…</span>}
+          {unavailable.includes(algo.slug) ? (
+            <p className="font-sans break-normal">
+              Your browser couldn’t calculate this digest.{" "}
+              <a className="underline" href={origin + "/tools/hash/" + algo.slug}>Open the HTTPS version</a>
+            </p>
+          ) : result ?? "…"}
         </div>
         {algo.note && (
           <div className="px-4 pb-3 -mt-1 text-xs opacity-50">{algo.note}</div>
@@ -124,7 +140,7 @@ export function HashTool(props: { initialAlgo?: string }) {
                 {a.label}
               </div>
               <div className="flex-1 text-xs font-mono select-all break-all py-1.5">
-                {casing(digests[a.slug]) ?? "…"}
+                {casing(digests[a.slug]) ?? (unavailable.includes(a.slug) ? "Unavailable" : "…")}
               </div>
               {digests[a.slug] && (
                 <CopyToClipboard

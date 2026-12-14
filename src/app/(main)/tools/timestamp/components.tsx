@@ -80,7 +80,7 @@ export function TimestampTool() {
     <div className="flex flex-col gap-8">
       <ToolHeader
         title="Unix Timestamp Converter"
-        description="Paste an epoch timestamp — seconds, milliseconds, or microseconds — or any date string, and convert both ways. Leave it empty to watch the current time."
+        description="Enter an epoch timestamp or date to convert it. Clear the input to follow the current time."
       />
 
       <Panel>

@@ -235,15 +235,22 @@ export const toolCategories: ToolCategory[] = [
     id: "generators",
     label: "Generators",
     icon: "icon-[ri--shuffle-line]",
-    tools: generators.map((g) => ({
-      href: `/tools/generate/${g.slug}`,
-      title: g.title,
-      description: g.description
-        .replace(/^Free online /, "")
-        .replace(/^./, (c) => c.toUpperCase()),
-      icon: generatorIcons[g.slug] ?? "icon-[ri--shuffle-line]",
-      keywords: g.keywords,
-    })),
+    tools: [
+      ...generators.map((g) => ({
+        href: `/tools/generate/${g.slug}`,
+        title: g.title,
+        description: g.description.replace(/^Free online /, "").replace(/^./, (c) => c.toUpperCase()),
+        icon: generatorIcons[g.slug] ?? "icon-[ri--shuffle-line]",
+        keywords: g.keywords,
+      })),
+      {
+        href: "/tools/app-name-generator",
+        title: "App Name Generator",
+        description: "Brainstorm names from a word or idea.",
+        icon: "icon-[ri--lightbulb-line]",
+        keywords: "app product name ideas naming brand startup",
+      },
+    ],
   },
   {
     id: "creative",
@@ -276,7 +283,7 @@ export const toolCategories: ToolCategory[] = [
         href: "/tools/shader-fn-lib",
         title: "Shader Function Library",
         description:
-          "Explore 2D and 3D SDFs, ops, transformations, and other GLSL shader functions.",
+          "Look up GLSL functions and copy short examples.",
         icon: "icon-[ri--functions]",
         keywords: "glsl functions, sdf library, shader snippets",
       },
@@ -302,6 +309,7 @@ export const toolRoutes: string[] = [
   "/tools/icon-set",
   "/tools/palette",
   "/tools/shader-fn-lib",
+  "/tools/app-name-generator",
   ...textTransforms.map((t) => `/tools/text/${t.slug}`),
   ...generators.map((g) => `/tools/generate/${g.slug}`),
   ...conversionPairs.map((p) => `/tools/convert/${p.slug}`),

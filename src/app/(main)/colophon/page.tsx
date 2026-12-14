@@ -51,7 +51,7 @@ export default function ColophonPage() {
             , my own component library, used throughout the site
           </Row>
           <Row label="Motion">
-            CSS transitions and Motion. Shader playback on the homepage is opt-in.
+            CSS transitions and Motion. The homepage shader plays automatically unless you prefer reduced motion.
           </Row>
           <Row label="Shaders">
             three.js and react-three-fiber, with GLSL composed through glslify

@@ -1,6 +1,5 @@
 "use client";
 
-import { Slider } from "@/components/slider";
 import { downloadFile } from "@/utils/download-file";
 import { Button } from "earthling-ui/button";
 import { useEffect, useMemo, useState } from "react";
@@ -74,7 +73,7 @@ export function ImageResizer() {
     <div className="flex flex-col gap-8">
       <ToolHeader
         title="Image Resizer"
-        description="Free online image resizer. Scale, crop, or letterbox images to exact pixel dimensions and download as WebP, PNG, JPG, or AVIF."
+        description="Scale, crop or letterbox your image to exact dimensions. The server returns a WebP, PNG, JPG or AVIF."
       />
 
       <div className="flex flex-col gap-4">
@@ -160,7 +159,7 @@ export function ImageResizer() {
               </Field>
               {lossy && (
                 <Field label="Quality">
-                  <Slider
+                  <input type="range"
                     min={1}
                     max={100}
                     value={`${quality}`}
@@ -174,7 +173,7 @@ export function ImageResizer() {
               )}
               <Button
                 material="outline"
-                className="gap-2 ml-auto"
+                className="tool-download gap-2 ml-auto"
                 disabled={!file || busy || (!width && !height)}
                 onClick={async () => {
                   if (!file) return;

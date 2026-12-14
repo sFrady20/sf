@@ -21,7 +21,7 @@ const CodeEditor = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex-1 min-h-[300px] bg-[#011627] animate-pulse" />
+      <div className="tool-editor animate-pulse" />
     ),
   },
 );
@@ -45,7 +45,12 @@ export function TextTool(props: { initialSlug: string }) {
 
   return (
     <div className="flex flex-col gap-8">
-      <ToolHeader title={transform.title} description={transform.description} />
+      <ToolHeader
+        title={transform.title}
+        description={transform.description
+          .replace(/^Free online (?:tool to |[^.]+\. )/, "")
+          .replace(/^./, (c) => c.toUpperCase())}
+      />
 
       <div className="flex flex-row items-center gap-3">
         <Field label="Transform">
@@ -90,7 +95,6 @@ export function TextTool(props: { initialSlug: string }) {
             )}
           </PanelHeader>
           <CodeEditor
-            autoFocus
             value={input}
             onChange={setInput}
             placeholder={transform.placeholder ?? "Paste or type text here…"}

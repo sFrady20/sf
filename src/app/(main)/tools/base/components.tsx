@@ -127,10 +127,10 @@ export function BaseConverter(props: {
     <div className="flex flex-col gap-8">
       <ToolHeader
         title={`${from.label} to ${to.label} Converter`}
-        description={`Convert ${from.label.toLowerCase()} numbers to ${to.label.toLowerCase()} instantly. Any size — everything runs in your browser.`}
+        description="Enter an integer to see it in binary, octal, decimal and hexadecimal."
       />
 
-      <div className="flex flex-row flex-wrap items-center gap-3">
+      <div className="tool-direction">
         <Field label="From">
           <Select
             value={from.slug}

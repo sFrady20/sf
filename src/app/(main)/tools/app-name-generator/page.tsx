@@ -1,14 +1,20 @@
-﻿import { MultilineInput } from "@/components/multiline-input";
-import { Button } from "earthling-ui/button";
-import { AppNameGenerationForm } from "./components";
+import { ToolShell } from "../shell";
+import { ToolHeader } from "../ui";
+import { AppNames } from "./components";
 
-export default async function () {
+export const metadata = {
+  title: "App Name Generator — Steven Frady",
+  description: "Generate short project names from a word or phrase.",
+  alternates: { canonical: "/tools/app-name-generator" },
+};
+
+export default function AppNamePage() {
   return (
-    <div className="py-[100px] md:pt-[132px] container">
-      <AppNameGenerationForm className="flex flex-row items-center gap-2">
-        <MultilineInput />
-        <Button material={"outline"}>Prompt</Button>
-      </AppNameGenerationForm>
-    </div>
+    <ToolShell>
+      <div className="flex flex-col gap-8">
+        <ToolHeader title="App name generator" description="Start with a word or two. Mix them with a set of endings and copy the names you like." />
+        <AppNames />
+      </div>
+    </ToolShell>
   );
 }

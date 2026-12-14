@@ -1,15 +1,9 @@
-## Procedural Palette Generation Tool
+## How the palette works
 
-This tool creates customizable color palettes for GLSL shaders using a simple yet powerful mathematical formula. The technique was eloquently explained and popularized by [Inigo Quilez](https://iquilezles.org), an expert in computer graphics and procedural generation.
-
-The tool generates smooth, cyclical color transitions useful for adding variations to procedural elements, colorizing grayscale signals, or creating visual effects. It's based on the following cosine formula:
+Each color channel follows a cosine wave. Change its center, amplitude, frequency and phase with the four sliders for that channel.
 
 ```
 color(t) = a + b * cos(2π(c*t+d))
 ```
 
-Where `t` is the input (0 to 1), and `a`, `b`, `c`, `d` are vector parameters controlling the palette.
-
-Adjust the sliders below to modify these parameters. The palette updates in real-time, allowing you to experiment with different color schemes. Feel free to use the generated GLSL code in your shaders.
-
-For an excellent, in-depth explanation of this technique, check out Inigo Quilez's ["Palettes"](https://iquilezles.org/articles/palettes/) article.
+As `t` moves from 0 to 1, the three waves combine to make the gradient. See Inigo Quilez’s [Palettes](https://iquilezles.org/articles/palettes/) for more on the technique.

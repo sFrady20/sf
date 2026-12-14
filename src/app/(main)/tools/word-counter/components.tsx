@@ -30,24 +30,17 @@ export function WordCounterTool() {
     <div className="flex flex-col gap-8">
       <ToolHeader
         title="Word Counter"
-        description="Live word, character, sentence, and paragraph counts with reading time — as you type or paste, right in your browser."
+        description="Type or paste a draft for live counts and estimated reading and speaking times."
       />
 
-      <div className="grid grid-cols-3 md:grid-cols-9 gap-2">
+      <dl className="tool-metrics">
         {tiles.map((t) => (
-          <div
-            key={t.label}
-            className="flex flex-col items-center gap-1 rounded-xl border border-foreground/10 bg-foreground/[0.04] px-2 py-3"
-          >
-            <div className="font-mono text-lg tabular-nums leading-none">
-              {t.value}
-            </div>
-            <div className="text-[10px] font-title uppercase tracking-wider opacity-50 text-center">
-              {t.label}
-            </div>
+          <div key={t.label}>
+            <dt>{t.label}</dt>
+            <dd>{t.value}</dd>
           </div>
         ))}
-      </div>
+      </dl>
 
       <Panel>
         <PanelHeader label="Text" />

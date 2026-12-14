@@ -110,8 +110,8 @@ export function IconSetTool() {
   return (
     <div className="flex flex-col gap-8">
       <ToolHeader
-        title="App Icon Set Generator"
-        description="Free online icon set generator. Upload one square image and download every size you need for PWAs, Expo / React Native, or Android — with the JSON configs included. Everything runs in your browser."
+        title="App icon generator"
+        description="Make a full set of icons and configuration files for a PWA, Expo or Android from one square image."
       />
 
       {/* segmented preset picker */}
@@ -140,7 +140,7 @@ export function IconSetTool() {
         <ImageDrop
           file={file}
           onFile={setFile}
-          hint="Choose a square source image (1024px+)"
+          hint="Choose a square image (1024px or larger)"
           className="flex-1"
         />
         <Field label="App name">

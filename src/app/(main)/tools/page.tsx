@@ -2,7 +2,7 @@ import { Metadata } from "next";
 import { ToolsIndex } from "./components";
 
 export const metadata: Metadata = {
-  title: "Free Developer Tools - Steven Frady",
+  title: "Tools — Steven Frady",
   description:
     "Free online tools for developers and designers — text case converters, JSON formatting, image conversion and resizing, icon set generation, password and UUID generators, and more.",
   keywords:
@@ -10,10 +10,6 @@ export const metadata: Metadata = {
   alternates: { canonical: "https://www.stevenfrady.com/tools" },
 };
 
-export default async function () {
-  return (
-    <div className="flex-1 container py-[100px] md:pt-[132px]">
-      <ToolsIndex />
-    </div>
-  );
+export default function ToolsPage() {
+  return <ToolsIndex />;
 }

@@ -53,16 +53,10 @@ export function AudioConverter(props: {
           from
             ? fromVideo
               ? `Extract ${to.label} Audio from ${from.label}`
-              : `Convert ${from.label} to ${to.label} Online`
+              : `Convert ${from.label} to ${to.label}`
             : "Audio Converter"
         }
-        description={`Free online audio converter. ${
-          from
-            ? fromVideo
-              ? `Pull the audio out of ${from.label} video as ${to.label} `
-              : `Turn ${from.label} audio into ${to.label} `
-            : "Convert between MP3, WAV, AIFF, FLAC, OGG, M4A, and Opus — or extract audio from video — "
-        }right in your browser. Files are never uploaded anywhere.`}
+        description="Change formats or extract the audio track from a video. Your file stays in your browser."
       />
 
       <div className="flex flex-col gap-4">
@@ -89,7 +83,7 @@ export function AudioConverter(props: {
           //explicit extensions because windows often has no mime for aiff/flac
           accept="audio/*,video/*,.aiff,.aif,.aifc,.flac,.opus,.mkv"
           icon="icon-[ri--music-2-line]"
-          hint="Choose an audio or video file, or drop it here"
+          hint="Choose an audio or video file"
         />
 
         <Panel>
@@ -129,7 +123,7 @@ export function AudioConverter(props: {
             )}
             <Button
               material="outline"
-              className="gap-2 ml-auto"
+              className="tool-download gap-2 ml-auto"
               disabled={!file || busy}
               onClick={async () => {
                 if (!file) return;

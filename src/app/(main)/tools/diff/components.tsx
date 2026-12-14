@@ -17,7 +17,7 @@ export function DiffTool() {
     <div className="flex flex-col gap-8">
       <ToolHeader
         title="Text Diff Checker"
-        description="Paste two versions of a text and see the line-by-line differences — compared entirely in your browser."
+        description="Paste two versions to see which lines were added, changed or removed."
       />
 
       <div className="grid md:grid-cols-2 gap-4">

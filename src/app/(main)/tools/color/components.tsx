@@ -135,10 +135,10 @@ export function ColorConverter(props: {
     <div className="flex flex-col gap-8">
       <ToolHeader
         title={`${from.label} to ${to.label} Converter`}
-        description={`Convert ${from.label} colors to ${to.label} instantly. Paste a color — with or without alpha — and the conversion runs right in your browser.`}
+        description="Paste a color or pick a swatch. Copy any format below, including its alpha value."
       />
 
-      <div className="flex flex-row flex-wrap items-center gap-3">
+      <div className="tool-direction">
         <Field label="From">
           <Select
             value={from.slug}

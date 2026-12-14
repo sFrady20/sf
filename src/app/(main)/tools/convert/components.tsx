@@ -1,6 +1,5 @@
 "use client";
 
-import { Slider } from "@/components/slider";
 import { downloadFile } from "@/utils/download-file";
 import { swapUrl } from "@/utils/swap-url";
 import { Button } from "earthling-ui/button";
@@ -44,14 +43,10 @@ export function ImageConverter(props: {
       <ToolHeader
         title={
           from
-            ? `Convert ${from.label} to ${to.label} Online`
+            ? `Convert ${from.label} to ${to.label}`
             : "Image Converter"
         }
-        description={`Free online image converter. ${
-          from
-            ? `Turn ${from.label} images into ${to.label} `
-            : "Convert between PNG, JPG, WebP, and AVIF "
-        }in seconds — no signup, files never stored.`}
+        description="Choose an output format and quality. The server converts your image and returns the download."
       />
 
       <div className="flex flex-col gap-4">
@@ -100,7 +95,7 @@ export function ImageConverter(props: {
             </Field>
             {to.lossy && (
               <Field label="Quality">
-                <Slider
+                <input type="range"
                   min={1}
                   max={100}
                   value={`${quality}`}
@@ -114,7 +109,7 @@ export function ImageConverter(props: {
             )}
             <Button
               material="outline"
-              className="gap-2 ml-auto"
+              className="tool-download gap-2 ml-auto"
               disabled={!file || busy}
               onClick={async () => {
                 if (!file) return;

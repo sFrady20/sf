@@ -1,134 +1,174 @@
 "use client";
 
-import { Tool, toolCategories } from "@/data/tools";
-import { cn } from "@/utils/cn";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useRef } from "react";
+import { toolCategories } from "@/data/tools";
+import { directory, type Entry } from "./catalog";
+import { SaveTool, useSavedTools } from "./saved";
+import { ToolArt } from "./art";
 
-function ToolCard(props: { tool: Tool }) {
-  const { tool } = props;
-  const router = useRouter();
-  const [expanded, setExpanded] = useState(false);
+const groups = [
+  { id: "all", label: "All tools" },
+  ...toolCategories,
+  { id: "saved", label: "Saved" },
+];
 
-  const variants = tool.variants ?? [];
-  const shown = expanded ? variants : variants.slice(0, 5);
+function normalize(text: string) {
+  return text.toLowerCase().replace(/→|\bto\b|[^a-z0-9]+/g, " ").trim().split(/\s+/).filter(Boolean);
+}
 
-  return (
-    <div
-      className="group bg-foreground/10 hover:bg-foreground/15 p-5 flex flex-col gap-2 transition h-full cursor-pointer"
-      onClick={(e) => {
-        //anywhere on the block navigates, unless a chip/button caught it
-        if ((e.target as HTMLElement).closest("a,button")) return;
-        router.push(tool.href);
-      }}
-    >
-      <div className="flex flex-row items-start justify-between">
-        <i className={cn(tool.icon, "text-2xl opacity-80")} />
-        <div className="w-8 h-8 flex items-center justify-center overflow-hidden rounded-full relative">
-          <i className="icon-[ri--arrow-right-up-line] absolute group-hover:translate-x-[40px] group-hover:-translate-y-[40px] transition group-hover:opacity-0" />
-          <i className="icon-[ri--arrow-right-up-line] absolute -translate-x-[40px] translate-y-[40px] opacity-0 transition group-hover:translate-x-0 group-hover:translate-y-0 group-hover:opacity-100" />
-        </div>
-      </div>
-      <h3 className="font-title font-bold">
-        {/* real anchor so crawlers still see the link */}
-        <Link href={tool.href}>{tool.title}</Link>
-      </h3>
-      <p className="text-sm opacity-70 flex-1">{tool.description}</p>
-      {variants.length > 0 && (
-        <div className="flex flex-row flex-wrap gap-1.5">
-          {shown.map((v) => (
-            <Link
-              key={v.href}
-              href={v.href}
-              className="text-[11px] bg-foreground/10 hover:bg-foreground/20 rounded-full px-2.5 py-1 transition"
-            >
-              {v.label}
-            </Link>
-          ))}
-          {variants.length > shown.length && (
-            <button
-              type="button"
-              onClick={() => setExpanded(true)}
-              className="text-[11px] opacity-60 hover:opacity-100 rounded-full px-2.5 py-1 cursor-pointer transition"
-            >
-              +{variants.length - shown.length} more
-            </button>
-          )}
-        </div>
-      )}
-    </div>
-  );
+function match(tool: Entry, words: string[]) {
+  const variants = words.length ? tool.variants?.filter((variant) => {
+    const entry = normalize(variant.label + " " + variant.href.split("/").pop()).join(" ");
+    return words.every((word) => entry.includes(word));
+  }) ?? [] : [];
+  if (variants.length || words.every((word) => tool.terms.includes(word))) {
+    // A specific conversion should open directly, even if its parent has dozens of presets.
+    const exact = variants.find((v) => normalize(v.label).join(" ") === words.join(" "));
+    const target = exact ?? (variants.length === 1 ? variants[0] : undefined);
+    return [{ tool, target, variants }];
+  }
+  return [];
 }
 
 export function ToolsIndex() {
-  const [query, setQuery] = useState("");
+  const params = useSearchParams();
+  const router = useRouter();
+  const search = useRef<HTMLInputElement>(null);
+  const { saved, toggle } = useSavedTools();
+  const query = params.get("q") ?? "";
+  const category = groups.find((g) => g.id === params.get("category"))?.id ?? "all";
+  const list = params.get("view") === "list";
+  const words = normalize(query);
+  const results = directory
+    .filter((tool) => category === "all" || (category === "saved" ? saved.includes(tool.id) : tool.group === category))
+    .flatMap((tool) => match(tool, words))
+    .sort((a, b) => Number(!!b.target) - Number(!!a.target));
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return toolCategories;
-    return toolCategories
-      .map((cat) => ({
-        ...cat,
-        tools: cat.tools.filter((t) =>
-          `${t.title} ${t.description} ${t.keywords} ${(t.variants ?? [])
-            .map((v) => v.label)
-            .join(" ")}`
-            .toLowerCase()
-            .includes(q),
-        ),
-      }))
-      .filter((cat) => cat.tools.length > 0);
-  }, [query]);
+  function update(values: Record<string, string>) {
+    const url = new URL(window.location.href);
+    for (const [field, value] of Object.entries(values)) {
+      if (value) url.searchParams.set(field, value);
+      else url.searchParams.delete(field);
+    }
+    window.history.replaceState(null, "", url);
+  }
+
+  useEffect(() => {
+    const focusSearch = (event: KeyboardEvent) => {
+      if (event.key !== "/" || event.ctrlKey || event.altKey || event.metaKey || event.defaultPrevented) return;
+      if (event.target instanceof HTMLElement && event.target.closest("input,textarea,select,[contenteditable],[role=dialog]")) return;
+      event.preventDefault();
+      search.current?.focus();
+    };
+    window.addEventListener("keydown", focusSearch);
+    return () => window.removeEventListener("keydown", focusSearch);
+  }, []);
 
   return (
-    <div className="flex flex-col gap-12">
-      <div className="flex flex-col gap-6">
-        <div className="flex flex-col gap-2">
-          <h1 className="font-title font-bold text-3xl md:text-4xl">Tools</h1>
-          <p className="opacity-70 text-sm max-w-[600px]">
-            Free utilities I built for my own work as a creative developer,
-            shared as-is. Everything runs on this site — no signups, no uploads
-            kept, no nonsense.
-          </p>
-        </div>
-        <div className="flex flex-row items-center gap-3 bg-foreground/5 focus-within:bg-foreground/10 border rounded-full px-5 max-w-[480px] transition">
-          <i className="icon-[ri--search-line] opacity-50" />
+    <div className="tool-directory">
+      <div className="tool-mast">
+        <h1 className="page-heading">Tools<span className="spark" aria-hidden /></h1>
+        <form
+          role="search"
+          className="search"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const first = results[0];
+            if (first && words.length) router.push(first.target?.href ?? first.tool.href);
+          }}
+        >
+          <i className="icon-[lucide--search]" />
           <input
+            type="search"
+            aria-label="Search tools"
+            placeholder={"Search " + directory.length + " tools"}
+            ref={search}
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search tools…"
-            className="h-11 flex-1 bg-transparent text-sm outline-none placeholder:opacity-40"
+            onChange={(e) => update({ q: e.target.value })}
+            onKeyDown={(e) => {
+              if (e.key === "Escape" && !query) e.currentTarget.blur();
+            }}
           />
-          <kbd className="font-title text-[10px] uppercase tracking-widest opacity-40 max-md:hidden">
-            ⌘K
-          </kbd>
+          {query ? (
+            <button type="button" aria-label="Clear search" onClick={() => {
+              update({ q: "" });
+              search.current?.focus();
+            }}><i className="icon-[lucide--x]" /></button>
+          ) : <kbd>/</kbd>}
+        </form>
+      </div>
+      <div className="tool-toolbar">
+        <label className="tool-switch tool-category-select">
+          <i className="icon-[lucide--list-filter]" />
+          {groups.find((group) => group.id === category && group.id !== "saved")?.label ?? "Category"}
+          <i className="icon-[lucide--chevron-down]" />
+          <select aria-label="Filter tools" value={category} onChange={(event) =>
+            update({ category: event.target.value === "all" ? "" : event.target.value })
+          }>
+            {category === "saved" && <option value="saved" disabled>Category</option>}
+            {groups.filter((group) => group.id !== "saved").map((group) =>
+              <option key={group.id} value={group.id}>{group.label}</option>
+            )}
+          </select>
+        </label>
+        <div className="tool-tabs" role="group" aria-label="Filter tools">
+          {groups.map((group) => (
+            <button
+              type="button"
+              data-group={group.id}
+              key={group.id}
+              aria-pressed={group.id === category}
+              onClick={() => update({ category: group.id === "all" || category === group.id ? "" : group.id })}
+            >
+              {group.id === "saved" && <i className="icon-[ri--bookmark-line]" />}
+              {group.label}
+              {group.id === "saved" && saved.length > 0 && <span>{saved.length}</span>}
+            </button>
+          ))}
+        </div>
+        <div className="tool-views" role="group" aria-label="Display tools">
+          <button aria-label="Grid view" aria-pressed={!list} onClick={() => update({view: ""})}>
+            <i className="icon-[lucide--layout-grid]" />
+          </button>
+          <button aria-label="List view" aria-pressed={list} onClick={() => update({view: "list"})}>
+            <i className="icon-[lucide--list]" />
+          </button>
         </div>
       </div>
-
-      {filtered.length === 0 && (
-        <div className="py-16 text-center font-title text-sm opacity-50">
-          Nothing matches “{query}”
+      <p role="status" className="sr-only">{results.length} tools found</p>
+      {results.length === 0 && (
+        <div className="tools-empty">
+          {category === "saved" && !saved.length ? (
+            <>
+              <h2>No saved tools yet</h2>
+              <p>Use the bookmark on any tool to save it on this device.</p>
+            </>
+          ) : <h2>No tools matched your filters</h2>}
+          <button className="pill" onClick={() => update({ category: "", q: "" })}>Show all tools</button>
         </div>
       )}
-
-      {filtered.map((cat) => (
-        <section key={cat.id} className="flex flex-col gap-4">
-          <div className="flex flex-row items-center gap-3">
-            <i className={cn(cat.icon, "opacity-60")} />
-            <h2 className="font-title text-xs uppercase tracking-widest opacity-60">
-              {cat.label}
-            </h2>
-            <div className="flex-1 h-[1px] bg-foreground/10" />
-            <div className="text-xs opacity-40">{cat.tools.length}</div>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-[1px] rounded overflow-hidden">
-            {cat.tools.map((tool) => (
-              <ToolCard key={tool.href} tool={tool} />
-            ))}
-          </div>
-        </section>
-      ))}
+      <ul className={list ? "tool-list" : "tool-grid"}>
+        {results.map(({ tool, target, variants }) => (
+          <li className="tool-card" key={tool.id}>
+            <Link href={target?.href ?? tool.href} prefetch={false} className="tool-open">
+              {list ? <i className={"tool-symbol " + tool.icon} /> : <ToolArt id={tool.id} />}
+              <div className="tool-caption">
+                <h2>{target?.label ?? tool.name}</h2>
+                <p>{tool.summary}</p>
+              </div>
+              <i className="tool-arrow icon-[lucide--arrow-up-right]" />
+            </Link>
+            <SaveTool active={saved.includes(tool.id)} name={tool.name} toggle={() => toggle(tool.id)} />
+            {variants.length > 1 && !target && (
+              <div className="tool-matches">
+                {variants.map((v) => <Link key={v.href} href={v.href} prefetch={false}>{v.label}</Link>)}
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

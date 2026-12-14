@@ -19,7 +19,7 @@ The postinstall script copies FFmpeg for the browser audio tools. The music file
 - `public/projects/` holds the covers and demos. By default a project uses its slug and the `.webp` extension. The optional `image` field overrides the filename. The optional `video` field is a WebM basename.
 - `/llms.txt` and `/portfolio.json` are public. Keep project notes, credits and links suitable for publication. Copying the profile only writes public text to the visitor’s clipboard.
 
-The homepage uses gallery stills until the visitor presses play. The player loads the existing shader components and programs on demand. The shader gallery, Chromecast receiver and developer tools have their own routes. The site opens in dark mode and remembers theme choices. Ctrl+K or Cmd+K searches projects, tools and commands.
+The homepage shader starts automatically. Visitors who prefer reduced motion can start it manually. A gallery still covers startup and remains visible without WebGL 2. The shader gallery, Chromecast receiver and developer tools have their own routes. The site opens in dark mode and remembers theme choices. Ctrl+K or Cmd+K searches projects, tools and commands.
 
 ## Checks
 

@@ -14,59 +14,49 @@ import {
 import { tags as t } from "@lezer/highlight";
 import { useEffect, useRef } from "react";
 
-//night-owl-ish, matches the site's existing code blocks. the editor surface
-//stays dark in every theme, same as <Code>
 const editorTheme = EditorView.theme(
   {
     "&": {
-      backgroundColor: "#011627",
-      color: "#d6deeb",
-      fontSize: "13px",
+      backgroundColor: "transparent",
+      color: "var(--color-foreground)",
+      fontSize: "15px",
       flex: "1",
     },
     ".cm-scroller": {
-      fontFamily: "var(--font-mono, ui-monospace, monospace)",
+      fontFamily: "var(--font-geist-mono), monospace",
       lineHeight: "1.7",
-      minHeight: "300px",
+      minHeight: "var(--editor-height)",
       maxHeight: "600px",
     },
-    ".cm-content": { padding: "12px 0", caretColor: "#d6deeb" },
+    ".cm-content": { padding: "16px 0", caretColor: "var(--signal-ink)" },
     ".cm-line": { padding: "0 16px" },
     "&.cm-focused": { outline: "none" },
     ".cm-selectionBackground, &.cm-focused .cm-selectionBackground": {
-      backgroundColor: "#1d3b53",
+      backgroundColor: "var(--wash)",
     },
-    ".cm-cursor": { borderLeftColor: "#d6deeb" },
+    ".cm-cursor": { borderLeftColor: "var(--signal-ink)" },
     ".cm-gutters": {
       backgroundColor: "transparent",
       border: "none",
-      color: "#4b6479",
+      color: "var(--quiet)",
       paddingLeft: "8px",
     },
     ".cm-activeLineGutter": {
       backgroundColor: "transparent",
-      color: "#7c9cb5",
+      color: "var(--signal-ink)",
     },
-    ".cm-placeholder": { color: "#5f7e97" },
+    ".cm-placeholder": { color: "var(--quiet)" },
   },
   { dark: true },
 );
 
 const editorHighlights = syntaxHighlighting(
   HighlightStyle.define([
-    { tag: [t.keyword, t.operatorKeyword], color: "#c792ea" },
-    { tag: [t.string, t.special(t.string)], color: "#ecc48d" },
-    { tag: t.number, color: "#f78c6c" },
-    { tag: [t.bool, t.null, t.atom], color: "#ff5874" },
-    { tag: [t.propertyName, t.attributeName], color: "#addb67" },
-    { tag: [t.tagName, t.angleBracket], color: "#7fdbca" },
-    { tag: t.comment, color: "#637777", fontStyle: "italic" },
-    { tag: [t.punctuation, t.separator, t.bracket], color: "#d6deeb" },
-    { tag: [t.definitionKeyword, t.modifier], color: "#c792ea" },
-    {
-      tag: [t.function(t.variableName), t.function(t.propertyName)],
-      color: "#82aaff",
-    },
+    { tag: [t.keyword, t.operatorKeyword, t.bool, t.null, t.atom], color: "light-dark(#7b38a6, #d8b0ff)" },
+    { tag: [t.string, t.special(t.string)], color: "light-dark(#12674f, #89dcc4)" },
+    { tag: [t.number, t.tagName], color: "var(--signal-ink)" },
+    { tag: [t.propertyName, t.attributeName], color: "light-dark(#204f9e, #9ec9ff)" },
+    { tag: t.comment, color: "var(--quiet)", fontStyle: "italic" },
   ]),
 );
 
@@ -98,9 +88,8 @@ export function CodeEditor(props: {
   placeholder?: string;
   //explicit hint wins, otherwise content detection decides
   language?: EditorLanguage;
-  autoFocus?: boolean;
 }) {
-  const { value, onChange, readOnly, placeholder, language, autoFocus } = props;
+  const { value, onChange, readOnly, placeholder, language } = props;
 
   const hostRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
@@ -129,6 +118,10 @@ export function CodeEditor(props: {
           EditorView.lineWrapping,
           placeholderCompartment.current.of(cmPlaceholder(placeholder ?? "")),
           EditorState.readOnly.of(!!readOnly),
+          EditorView.contentAttributes.of({
+            "aria-label": readOnly ? "Output" : "Input",
+            "aria-readonly": String(!!readOnly),
+          }),
           EditorView.updateListener.of((update) => {
             if (update.docChanged)
               onChangeRef.current?.(update.state.doc.toString());
@@ -138,7 +131,6 @@ export function CodeEditor(props: {
       parent: hostRef.current!,
     });
     viewRef.current = view;
-    if (autoFocus) view.focus();
 
     return () => {
       view.destroy();
@@ -181,5 +173,5 @@ export function CodeEditor(props: {
     });
   }, [language, value]);
 
-  return <div ref={hostRef} className="flex-1 min-h-[300px] flex flex-col" />;
+  return <div ref={hostRef} className="tool-editor" />;
 }

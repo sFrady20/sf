@@ -104,7 +104,7 @@ export function CronTool(props: {
     <div className="flex flex-col gap-8">
       <ToolHeader
         title={preset ? `Cron: ${preset.label}` : "Cron Expression Explainer"}
-        description="Type a cron schedule and get plain English, a field-by-field breakdown, and the next run times — all in your browser."
+        description="Enter a cron expression to check each field and preview future run times."
       />
 
       <Panel>

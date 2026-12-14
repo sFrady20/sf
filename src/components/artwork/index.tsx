@@ -6,45 +6,48 @@ import Image from "next/image";
 import Link from "next/link";
 import { shaderData } from "@/data/shaders";
 
-// Keep WebGL and the original programs off the initial page load. The stills
-// are Steven’s gallery captures, including in browsers without WebGL.
+// The gallery still covers startup and stays visible without WebGL.
 const Player = dynamic(() => import("./player"), { ssr: false });
 const selection = [
-  "genuary/2024/6",
-  "genuary/2022/18",
   "genuary/2024/13",
   "genuary/2025/10",
+  "genuary/2024/6",
+  "genuary/2022/18",
 ] as const;
+
+type Playback = "poster" | "playing" | "paused" | "unavailable";
+
+function startPlayback(): Playback {
+  const gl = document.createElement("canvas").getContext("webgl2");
+  if (!gl) return "unavailable";
+  gl.getExtension("WEBGL_lose_context")?.loseContext();
+  return "playing";
+}
 
 export function Artwork() {
   const [index, setIndex] = useState(0);
-  const [playing, setPlaying] = useState(false);
-  const [started, setStarted] = useState(false);
-  const [available, setAvailable] = useState(true);
+  const [playback, setPlayback] = useState<Playback>("poster");
+  const playing = playback === "playing";
   const path = selection[index];
 
   useEffect(() => {
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    if (!reduced.matches) setPlayback(startPlayback());
     const stop = () => {
-      if (reduced.matches) setPlaying(false);
+      if (reduced.matches) setPlayback((mode) => mode === "playing" ? "paused" : mode);
     };
     reduced.addEventListener("change", stop);
     return () => reduced.removeEventListener("change", stop);
   }, []);
 
   function step(delta: number) {
-    setIndex((index + delta + selection.length) % selection.length);
-    if (!playing) setStarted(false);
+    setIndex((current) => (current + delta + selection.length) % selection.length);
+    if (playback === "paused") setPlayback("poster");
   }
 
-  function play() {
-    if (!started) {
-      const gl = document.createElement("canvas").getContext("webgl2");
-      if (!gl) return setAvailable(false);
-      gl.getExtension("WEBGL_lose_context")?.loseContext();
-      setStarted(true);
-    }
-    setPlaying(!playing);
+  function togglePlayback() {
+    if (playback === "poster") setPlayback(startPlayback());
+    else setPlayback(playing ? "paused" : "playing");
   }
 
   return (
@@ -57,7 +60,9 @@ export function Artwork() {
           sizes="(max-width: 760px) 100vw, 72vw"
           preload={index === 0}
         />
-        {started && <Player key={path} path={path} paused={!playing} />}
+        {(playing || playback === "paused") && (
+          <Player key={path} path={path} paused={!playing} />
+        )}
       </div>
       <div className="art-bar">
         <Link href={"/shaders/" + path} className="art-info micro" aria-live="polite">
@@ -68,10 +73,10 @@ export function Artwork() {
           <button className="round" onClick={() => step(-1)} aria-label="Previous shader">
             <i className="icon-[lucide--chevron-left]" />
           </button>
-          {available ? (
+          {playback !== "unavailable" ? (
             <button
               className="round"
-              onClick={play}
+              onClick={togglePlayback}
               aria-label={playing ? "Pause shader" : "Play shader"}
             >
               <i className={playing ? "icon-[ri--pause-fill]" : "icon-[ri--play-fill]"} />

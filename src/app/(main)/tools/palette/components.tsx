@@ -12,7 +12,6 @@ import {
   useRef,
 } from "react";
 import { Code } from "@/components/code";
-import { Slider } from "@/components/slider";
 import frag from "@/shaders/palette-generator/debug.frag.glsl";
 import exampleFrag1 from "@/shaders/palette-generator/example-1.frag.glsl";
 import exampleFrag2 from "@/shaders/palette-generator/example-2.frag.glsl";
@@ -181,15 +180,20 @@ export const PaletteEditor = function () {
           <div>Randomize</div>
         </Button>
       </div>
-      <div className="flex flex-col md:flex-row gap-4">
-        {new Array(3).fill("").map((x, ii) => (
+      <div className="tool-palette">
+        {["Red", "Green", "Blue"].map((channel, ii) => (
           <div
-            key={ii}
-            className="flex-1 flex flex-col gap-4 border-b border-foreground/20 md:border-none py-4"
+            key={channel}
+            className="tool-channel"
           >
-            {new Array(4).fill("").map((x, i) => (
-              <div key={i} className="w-full flex flex-row gap-2">
-                <Slider
+            <h2>{channel}</h2>
+            {["Center", "Amplitude", "Frequency", "Phase"].map((parameter, i) => (
+              <div key={parameter} className="flex items-center gap-2">
+                <label htmlFor={channel + parameter}>{parameter}</label>
+                <input
+                  type="range"
+                  id={channel + parameter}
+                  aria-label={channel + " " + parameter}
                   max={1}
                   min={0}
                   step={0.01}
@@ -203,16 +207,16 @@ export const PaletteEditor = function () {
                   }}
                 />
                 <input
+                  aria-label={channel + " " + parameter + " value"}
                   className="bg-background border rounded-md py-2 border-foreground/10 w-[60px] text-center"
                   type="number"
                   max={1}
                   min={0}
-                  step={0.1}
+                  step={0.01}
                   value={palette[i][ii]}
                   onChange={(e) => {
                     updatePalette((x) => {
-                      const newValue = parseFloat(e.target.value);
-                      x[i][ii] = newValue;
+                      x[i][ii] = Math.max(0, Math.min(1, Number(e.target.value)));
                     });
                   }}
                 />
@@ -223,7 +227,7 @@ export const PaletteEditor = function () {
       </div>
       <Shader
         frag={frag}
-        className="h-[10svh] rounded-lg overflow-hidden sticky md:relative top-[80px] md:top-0 z-[20] border-none"
+        className="order-first h-[10svh] rounded-xl overflow-hidden sticky top-[var(--bar)] z-20 border-none"
         uniforms={uniforms}
       />
     </div>

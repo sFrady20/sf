@@ -4,7 +4,6 @@ import {
   CopyToClipboard,
   CopyToClipboardIcon,
 } from "@/components/copy-to-clipboard";
-import { Slider } from "@/components/slider";
 import { Toggle } from "@/components/toggle";
 import { cn } from "@/utils/cn";
 import { swapUrl } from "@/utils/swap-url";
@@ -54,7 +53,7 @@ export function GeneratorTool(props: { initialSlug: string }) {
 
   return (
     <div className="flex flex-col gap-8">
-      <ToolHeader title={generator.title} description={generator.description} />
+      <ToolHeader title={generator.title} description={generator.description.replace(/^Free online [^.]+\. /, "")} />
 
       <div className="flex flex-row items-center gap-3">
         <Field label="Generator">
@@ -90,7 +89,7 @@ export function GeneratorTool(props: { initialSlug: string }) {
           {generator.options.map((opt) =>
             opt.type === "number" ? (
               <Field key={opt.key} label={opt.label}>
-                <Slider
+                <input type="range"
                   min={opt.min}
                   max={opt.max}
                   value={`${options[opt.key]}`}
